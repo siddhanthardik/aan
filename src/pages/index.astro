@@ -1,0 +1,971 @@
+---
+import { getEmDashCollection, getSiteSettings } from "emdash";
+import { Image } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import DesktopHero from "../components/DesktopHero.astro";
+import MobileHero from "../components/MobileHero.astro";
+import SearchSection from "../components/SearchSection.astro";
+import { buildWhatsAppUrl, resolveStarterSiteIdentity } from "../utils/site-identity";
+import { resolveDoctorDepartmentTitles } from "../utils/doctor-department";
+
+const [
+	bannersRes,
+	deptsRes,
+	doctorsRes,
+	conditionsRes,
+	servicesRes,
+	postsRes,
+	settings,
+] = await Promise.all([
+	getEmDashCollection("homepage_banners", { limit: 10 }),
+	getEmDashCollection("departments", { limit: 20 }),
+	getEmDashCollection("doctors", { limit: 20 }),
+	getEmDashCollection("diseases_treatments", { limit: 40 }),
+	getEmDashCollection("services", { limit: 20 }),
+	getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: 6 }),
+	getSiteSettings(),
+]);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(bannersRes.cacheHint);
+	Astro.cache.set(deptsRes.cacheHint);
+	Astro.cache.set(doctorsRes.cacheHint);
+	Astro.cache.set(postsRes.cacheHint);
+}
+
+const { siteTitle, siteTagline } = resolveStarterSiteIdentity(settings);
+
+const activeSlides = bannersRes.entries
+	.filter((b) => b.data.status === "published" && b.data.is_active !== false)
+	.sort((a, b) => (a.data.display_order ?? 99) - (b.data.display_order ?? 99));
+
+const departments = [...deptsRes.entries]
+	.filter((d) => d.data.status === "published")
+	.sort((a, b) => (a.data.display_order ?? 99) - (b.data.display_order ?? 99));
+
+const featuredCareDepts = [
+	departments.find((d) => d.id === "dermatology-aesthetic-care" || d.data.title.toLowerCase().includes("dermatology")),
+	departments.find((d) => d.id === "dental-care" || d.data.title.toLowerCase().includes("dental")),
+].filter((d): d is (typeof departments)[number] => Boolean(d));
+
+const visibleDepartments = departments
+	.filter((d) => d.data.is_featured !== false)
+	.slice(0, 7);
+
+const doctors = [...doctorsRes.entries]
+	.filter((d) => d.data.status === "published")
+	.sort((a, b) => (a.data.display_order ?? 99) - (b.data.display_order ?? 99));
+const doctorDeptTitles = await resolveDoctorDepartmentTitles(doctors, deptsRes.entries);
+function getDoctorDepartmentTitle(doc: (typeof doctors)[number]): string {
+	return doctorDeptTitles.get(doc.id) ?? "";
+}
+const featuredDoctors = doctors
+	.filter((d) => d.data.is_featured !== false)
+	.slice(0, 4);
+
+const publishedPosts = postsRes.entries
+	.filter((p) => p.data.status === "published")
+	.slice(0, 3);
+
+function estimateReadingTime(content: unknown, excerpt?: string): string {
+	let words = excerpt ? excerpt.trim().split(/\s+/).length : 0;
+	if (Array.isArray(content)) {
+		for (const block of content) {
+			if (block && typeof block === "object" && "children" in block && Array.isArray(block.children)) {
+				for (const span of block.children) {
+					if (span && typeof span === "object" && "text" in span && typeof span.text === "string") {
+						words += span.text.trim().split(/\s+/).filter(Boolean).length;
+					}
+				}
+			}
+		}
+	}
+	const mins = Math.max(1, Math.round(words / 180));
+	return `${mins} min read`;
+}
+
+const searchItems = [
+	...departments.map((d) => ({
+		type: "Department" as const,
+		title: d.data.title,
+		subtitle: d.data.summary,
+		url: `/departments#${d.id}`,
+		keywords: `${d.data.title} ${d.data.summary}`.toLowerCase(),
+	})),
+	...doctors.map((d) => {
+		const deptTitle = getDoctorDepartmentTitle(d);
+		return {
+			type: "Doctor" as const,
+			title: d.data.title,
+			subtitle: `${d.data.qualifications}${deptTitle ? ` · ${deptTitle}` : ""}`,
+			url: `/doctors#${d.id}`,
+			keywords: `${d.data.title} ${d.data.qualifications} ${d.data.designation} ${deptTitle}`.toLowerCase(),
+		};
+	}),
+	...conditionsRes.entries
+		.filter((c) => c.data.status === "published")
+		.map((c) => ({
+			type: "Condition" as const,
+			title: c.data.title,
+			subtitle: c.data.department_name || c.data.entry_type || "Treatment",
+			url: `/departments?q=${encodeURIComponent(c.data.title)}#conditions`,
+			keywords: `${c.data.title} ${c.data.department_name || ""} ${c.data.symptoms || ""} ${c.data.overview}`.toLowerCase(),
+		})),
+	...servicesRes.entries
+		.filter((s) => s.data.status === "published")
+		.map((s) => ({
+			type: "Service" as const,
+			title: s.data.title,
+			subtitle: s.data.summary,
+			url: `/departments#${s.id}`,
+			keywords: `${s.data.title} ${s.data.summary}`.toLowerCase(),
+		})),
+];
+
+const whatsappUrl = buildWhatsAppUrl();
+---
+
+<Base
+	title={`${siteTitle} — ${siteTagline}`}
+	description="AAN Polyclinic offers comprehensive medical, dermatology, aesthetic and dental care delivered by experienced specialists."
+>
+	<!-- 4. Hero Section (Separate Desktop & Mobile Layouts, Multi-Slide CMS Carousel) -->
+	<DesktopHero slides={activeSlides} siteTitle={siteTitle} siteTagline={siteTagline} />
+	<MobileHero slides={activeSlides} siteTitle={siteTitle} siteTagline={siteTagline} />
+
+	<!-- 5. Prominent Search Section -->
+	<SearchSection items={searchItems} />
+
+	<!-- 6. Trust & Benefits Strip -->
+	<section class="trust-strip-section" aria-label="Clinic benefits">
+		<div class="container trust-strip-grid">
+			<div class="trust-item">
+				<span class="trust-icon" aria-hidden="true">
+					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+						<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+						<circle cx="9" cy="7" r="4" />
+						<path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+					</svg>
+				</span>
+				<div>
+					<strong>Expert Specialists</strong>
+					<p>Experienced and caring doctors</p>
+				</div>
+			</div>
+
+			<div class="trust-item">
+				<span class="trust-icon" aria-hidden="true">
+					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+						<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+						<path d="m9 12 2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+					</svg>
+				</span>
+				<div>
+					<strong>Modern Care</strong>
+					<p>Advanced, safe and effective</p>
+				</div>
+			</div>
+
+			<div class="trust-item">
+				<span class="trust-icon" aria-hidden="true">
+					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+						<rect x="3" y="4" width="18" height="18" rx="2" />
+						<path d="M16 2v4M8 2v4M3 10h18M9 15l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+					</svg>
+				</span>
+				<div>
+					<strong>Convenient Appointments</strong>
+					<p>Planned around your schedule</p>
+				</div>
+			</div>
+
+			<div class="trust-item">
+				<span class="trust-icon" aria-hidden="true">
+					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+						<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+					</svg>
+				</span>
+				<div>
+					<strong>Personalized Attention</strong>
+					<p>Care that's right for you</p>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- 7. Featured Care Section (Dermatology & Aesthetic Care + Dental Care) -->
+	{featuredCareDepts.length > 0 && (
+		<section class="section" style="padding-block:2.75rem;">
+			<div class="container featured-care-layout">
+				<div class="featured-care-intro">
+					<div class="section-eyebrow-line">
+						<span>FEATURED CARE</span>
+						<span class="section-eyebrow-rule" aria-hidden="true"></span>
+					</div>
+					<h2>Specialized Care for Skin, Aesthetics and Dental Health</h2>
+					<p style="font-size:0.95rem;margin-bottom:1.35rem;">
+						Advanced, evidence-based treatments for healthy skin, youthful confidence and a brighter smile.
+					</p>
+					<a href="/departments" class="btn btn-outline btn-sm">
+						Explore All Treatments &rarr;
+					</a>
+				</div>
+
+				<div class="featured-care-panels">
+					{featuredCareDepts.map((panel) => (
+						<a href={`/departments#${panel.id}`} class="featured-panel">
+							<div class="featured-panel-content">
+								<span class="featured-panel-icon" aria-hidden="true">
+									{panel.id.includes("dental") ? (
+										<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+											<path d="M7 4c-2 0-4 2-4 5 0 3 1.5 5 2 8 .5 2.5 1.5 4 2.5 4s1.5-2 2.5-4.5c.6-1.5 1.4-1.5 2 0 1 2.5 1.5 4.5 2.5 4.5s2-1.5 2.5-4c.5-3 2-5 2-8 0-3-2-5-4-5-1.5 0-2.5.8-3.5 1.2C10.5 4.8 9.5 4 7 4z" />
+										</svg>
+									) : (
+										<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+											<path d="M12 3C7 8 4 12 4 16a8 8 0 0 0 16 0c0-4-3-8-8-13Z" />
+										</svg>
+									)}
+								</span>
+								<h3>{panel.data.title}</h3>
+								<p>{panel.data.summary}</p>
+							</div>
+							<div class="featured-panel-media">
+								{panel.data.featured_image ? (
+									<Image image={panel.data.featured_image} />
+								) : (
+									<div class="featured-panel-fallback" aria-hidden="true">
+										<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4">
+											<path d="M12 5v14M5 12h14" stroke-linecap="round" />
+										</svg>
+									</div>
+								)}
+								<span class="featured-panel-arrow" aria-hidden="true">&rarr;</span>
+							</div>
+						</a>
+					))}
+				</div>
+			</div>
+		</section>
+	)}
+
+	<!-- 8. Departments Section (Comprehensive Medical Services) -->
+	<section class="section" style="padding-block:2.25rem 3rem;">
+		<div class="container">
+			<div class="section-header-row">
+				<div>
+					<div class="section-eyebrow-line">
+						<span>OUR DEPARTMENTS</span>
+						<span class="section-eyebrow-rule" aria-hidden="true"></span>
+					</div>
+					<h2>Comprehensive Medical Services</h2>
+				</div>
+				<a href="/departments" class="section-view-all">View All Departments &rarr;</a>
+			</div>
+
+			<div class="dept-seven-grid">
+				{visibleDepartments.map((dept) => (
+					<a href={`/departments#${dept.id}`} class="dept-tile">
+						<div class="dept-tile-media">
+							{dept.data.featured_image ? (
+								<Image image={dept.data.featured_image} />
+							) : (
+								<div class="dept-tile-fallback" aria-hidden="true">
+									<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+										<path d="M12 5v14M5 12h14" stroke-linecap="round" />
+									</svg>
+								</div>
+							)}
+						</div>
+						<div class="dept-tile-body">
+							<h3 {...dept.edit.title}>{dept.data.title}</h3>
+							<p class="dept-tile-summary">{dept.data.summary}</p>
+						</div>
+					</a>
+				))}
+			</div>
+		</div>
+	</section>
+
+	<!-- 9. Doctors Section (Our Consulting Doctors) -->
+	<section class="section" style="padding-block:1.5rem 3.25rem;">
+		<div class="container">
+			<div class="section-header-row">
+				<div>
+					<div class="section-eyebrow-line">
+						<span>MEET OUR SPECIALISTS</span>
+						<span class="section-eyebrow-rule" aria-hidden="true"></span>
+					</div>
+					<h2>Our Consulting Doctors</h2>
+				</div>
+				<a href="/doctors" class="section-view-all">View All Doctors &rarr;</a>
+			</div>
+
+			<div class="doctors-four-grid">
+				{featuredDoctors.map((doc) => {
+					const deptTitle = getDoctorDepartmentTitle(doc);
+					return (
+					<article class="doctor-mockup-card">
+						<div class="doctor-mockup-photo">
+							{doc.data.photo ? (
+								<Image image={doc.data.photo} />
+							) : (
+								<div class="doctor-photo-fallback" aria-hidden="true">
+									<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+										<circle cx="12" cy="8" r="4" />
+										<path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6" stroke-linecap="round" />
+									</svg>
+								</div>
+							)}
+						</div>
+						<div class="doctor-mockup-body">
+							<h3 {...doc.edit.title}>{doc.data.title}</h3>
+							<p class="doctor-dept">{deptTitle || "Specialist Consultant"}</p>
+							<p class="doctor-qual">{doc.data.qualifications}</p>
+							<p class="doctor-exp">
+								{doc.data.experience_years ? `${doc.data.experience_years}+ Years Experience` : doc.data.designation}
+							</p>
+							<a
+								href={`/contact?doctor=${encodeURIComponent(doc.data.title)}&department=${encodeURIComponent(deptTitle)}#appointment-form`}
+								class="btn btn-outline btn-xs doctor-cta"
+							>
+								<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+									<rect x="3" y="4" width="18" height="18" rx="2" />
+									<path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+								</svg>
+								Book Consultation
+							</a>
+						</div>
+					</article>
+					);
+				})}
+			</div>
+		</div>
+	</section>
+
+	<!-- 10. Latest Blog Section (Mandatory) -->
+	<section class="section" style="background:var(--bg-ivory);border-block:1px solid var(--border-subtle);" aria-labelledby="latest-blog-heading">
+		<div class="container">
+			<div class="section-header-row">
+				<div>
+					<div class="section-eyebrow-line">
+						<span>THE SKIN &amp; HEALTH JOURNAL</span>
+						<span class="section-eyebrow-rule" aria-hidden="true"></span>
+					</div>
+					<h2 id="latest-blog-heading">Latest from Our Blog</h2>
+				</div>
+				<a href="/posts" class="section-view-all">View All Articles &rarr;</a>
+			</div>
+
+			{publishedPosts.length === 0 ? (
+				<div class="card" style="text-align:center;padding:2.25rem;">
+					<h3 style="margin-bottom:0.35rem;">Health Articles Coming Soon</h3>
+					<p style="margin-bottom:0;">
+						Our doctors are preparing helpful guides on skin health, dental care, and preventive wellness.
+					</p>
+				</div>
+			) : (
+				<div class="blog-three-grid">
+					{publishedPosts.map((post) => {
+						const primaryCategory = post.data.terms?.category?.[0];
+						const readingTime = estimateReadingTime(post.data.content, post.data.excerpt);
+						return (
+							<article class="blog-mockup-card">
+								<div class="blog-mockup-media">
+									{post.data.featured_image ? (
+										<Image image={post.data.featured_image} />
+									) : (
+										<div class="blog-media-fallback" aria-hidden="true">
+											<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+												<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+												<path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+											</svg>
+										</div>
+									)}
+								</div>
+								<div class="blog-mockup-body">
+									<span class="blog-category-pill">{primaryCategory?.label || "General Health"}</span>
+									<h3 {...post.edit.title}>
+										<a href={`/posts/${post.id}`}>{post.data.title}</a>
+									</h3>
+									<div class="blog-meta-row">
+										{post.data.publishedAt && (
+											<span class="blog-meta-item">
+												<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+													<rect x="3" y="4" width="18" height="18" rx="2" />
+													<path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+												</svg>
+												<time datetime={post.data.publishedAt.toISOString()}>
+													{post.data.publishedAt.toLocaleDateString("en-US", {
+														year: "numeric",
+														month: "short",
+														day: "numeric",
+													})}
+												</time>
+											</span>
+										)}
+										<span class="blog-meta-item">
+											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+												<circle cx="12" cy="12" r="9" />
+												<path d="M12 7v5l3 2" stroke-linecap="round" />
+											</svg>
+											{readingTime}
+										</span>
+									</div>
+									<a href={`/posts/${post.id}`} class="blog-read-link">
+										Read Article &rarr;
+									</a>
+								</div>
+							</article>
+						);
+					})}
+				</div>
+			)}
+		</div>
+	</section>
+
+	<!-- 11. Consultation CTA Banner -->
+	<section class="section" style="padding-block:3rem;">
+		<div class="container">
+			<div class="cta-banner">
+				<div>
+					<h2 style="margin-bottom:0.3rem;">Book Your Consultation Today</h2>
+					<p style="margin-bottom:0;font-size:0.98rem;">
+						Get expert advice for your skin, smile and overall health at {siteTitle}.
+					</p>
+				</div>
+				<div class="cta-banner-actions">
+					<a href="/contact#appointment-form" class="btn btn-navy">
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+							<rect x="3" y="4" width="18" height="18" rx="2" />
+							<path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+						</svg>
+						Book Consultation
+					</a>
+					<a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+							<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+						</svg>
+						Enquire via WhatsApp
+					</a>
+				</div>
+			</div>
+		</div>
+	</section>
+</Base>
+
+<script>
+	function initCarousel(selector: string) {
+		const root = document.querySelector<HTMLElement>(selector);
+		if (!root) return;
+		const slides = Array.from(root.querySelectorAll<HTMLElement>("[data-slide-index]"));
+		if (slides.length <= 1) return;
+		const dots = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-carousel-dot]"));
+		const prev = root.querySelector<HTMLButtonElement>("[data-carousel-prev]");
+		const next = root.querySelector<HTMLButtonElement>("[data-carousel-next]");
+		let current = 0;
+
+		function show(idx: number) {
+			current = (idx + slides.length) % slides.length;
+			slides.forEach((s, i) => {
+				if (i === current) s.removeAttribute("hidden");
+				else s.setAttribute("hidden", "");
+			});
+			dots.forEach((d, i) => {
+				d.classList.toggle("is-active", i === current);
+				d.setAttribute("aria-selected", i === current ? "true" : "false");
+			});
+		}
+
+		let timer = window.setInterval(() => show(current + 1), 6000);
+		const resetTimer = () => {
+			window.clearInterval(timer);
+			timer = window.setInterval(() => show(current + 1), 6000);
+		};
+
+		prev?.addEventListener("click", () => {
+			show(current - 1);
+			resetTimer();
+		});
+		next?.addEventListener("click", () => {
+			show(current + 1);
+			resetTimer();
+		});
+		dots.forEach((d, i) =>
+			d.addEventListener("click", () => {
+				show(i);
+				resetTimer();
+			}),
+		);
+	}
+
+	initCarousel('[data-carousel="desktop"]');
+	initCarousel('[data-carousel="mobile"]');
+</script>
+
+<style>
+	.section-header-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.75rem 1.5rem;
+		margin-bottom: 1.5rem;
+	}
+	.section-eyebrow-line {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.65rem;
+		font-size: 0.76rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--teal-700);
+		margin-bottom: 0.3rem;
+	}
+	.section-eyebrow-rule {
+		width: 36px;
+		height: 2px;
+		background: var(--gold-accent);
+	}
+	.section-header-row h2 {
+		margin-bottom: 0;
+	}
+	.section-view-all {
+		font-weight: 700;
+		font-size: 0.9rem;
+		color: var(--navy-900);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.section-view-all:hover {
+		color: var(--teal-600);
+	}
+
+	/* 6. Trust Strip */
+	.trust-strip-section {
+		background: #ffffff;
+		padding-block: 1.65rem 2rem;
+		border-bottom: 1px solid var(--border-subtle);
+	}
+	.trust-strip-grid {
+		display: grid;
+		gap: 1.25rem;
+		grid-template-columns: 1fr;
+	}
+	@media (min-width: 640px) {
+		.trust-strip-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 960px) {
+		.trust-strip-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+		.trust-item:not(:last-child) {
+			border-right: 1px solid var(--border-subtle);
+			padding-right: 1rem;
+		}
+	}
+	.trust-item {
+		display: flex;
+		align-items: center;
+		gap: 0.85rem;
+	}
+	.trust-icon {
+		width: 44px;
+		height: 44px;
+		border-radius: var(--radius-full);
+		background: var(--bg-teal-tint);
+		color: var(--teal-700);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+	.trust-item strong {
+		display: block;
+		color: var(--text-primary);
+		font-size: 0.95rem;
+		line-height: 1.25;
+	}
+	.trust-item p {
+		margin: 0.12rem 0 0;
+		font-size: 0.83rem;
+		color: var(--text-muted);
+	}
+
+	/* 7. Featured Care Layout */
+	.featured-care-layout {
+		display: grid;
+		gap: 1.75rem;
+		align-items: center;
+		grid-template-columns: 1fr;
+	}
+	@media (min-width: 960px) {
+		.featured-care-layout {
+			grid-template-columns: 0.85fr 1.65fr;
+		}
+	}
+	.featured-care-panels {
+		display: grid;
+		gap: 1.15rem;
+		grid-template-columns: 1fr;
+	}
+	@media (min-width: 640px) {
+		.featured-care-panels {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	.featured-panel {
+		display: grid;
+		grid-template-columns: 1.05fr 0.95fr;
+		background: var(--bg-ivory);
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		text-decoration: none;
+		box-shadow: var(--shadow-sm);
+		transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+	}
+	.featured-panel:hover {
+		box-shadow: var(--shadow-md);
+		border-color: var(--teal-600);
+		transform: translateY(-2px);
+	}
+	.featured-panel-content {
+		padding: 1.25rem 1.15rem;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.45rem;
+	}
+	.featured-panel-icon {
+		width: 34px;
+		height: 34px;
+		border-radius: var(--radius-full);
+		background: #ffffff;
+		color: var(--gold-accent);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid var(--border-subtle);
+	}
+	.featured-panel-content h3 {
+		font-size: 1.05rem;
+		margin: 0;
+		color: var(--text-primary);
+	}
+	.featured-panel-content p {
+		font-size: 0.84rem;
+		color: var(--text-secondary);
+		margin: 0;
+		line-height: 1.45;
+	}
+	.featured-panel-media {
+		position: relative;
+		min-height: 165px;
+		background: var(--bg-teal-tint);
+		overflow: hidden;
+	}
+	.featured-panel-media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.featured-panel-fallback {
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(135deg, #eaf2ed 0%, #dceae2 100%);
+		color: var(--teal-700);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.featured-panel-arrow {
+		position: absolute;
+		right: 0.7rem;
+		bottom: 0.7rem;
+		width: 30px;
+		height: 30px;
+		border-radius: var(--radius-full);
+		background: #ffffff;
+		color: var(--navy-900);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		box-shadow: var(--shadow-sm);
+		font-weight: 700;
+	}
+
+	/* 8. Departments 7-Card Grid */
+	.dept-seven-grid {
+		display: grid;
+		gap: 0.9rem;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	@media (min-width: 640px) {
+		.dept-seven-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1024px) {
+		.dept-seven-grid {
+			grid-template-columns: repeat(7, minmax(0, 1fr));
+		}
+	}
+	.dept-tile {
+		background: #ffffff;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		text-decoration: none;
+		box-shadow: var(--shadow-sm);
+		display: flex;
+		flex-direction: column;
+		transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+	}
+	.dept-tile:hover {
+		box-shadow: var(--shadow-md);
+		border-color: var(--teal-600);
+		transform: translateY(-2px);
+	}
+	.dept-tile-media {
+		aspect-ratio: 4 / 3;
+		background: var(--bg-teal-tint);
+		overflow: hidden;
+	}
+	.dept-tile-media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.dept-tile-fallback {
+		width: 100%;
+		height: 100%;
+		background: var(--bg-teal-tint);
+		color: var(--teal-700);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.dept-tile-body {
+		padding: 0.75rem 0.65rem;
+		text-align: center;
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		flex: 1;
+	}
+	.dept-tile-body h3 {
+		font-size: 0.86rem;
+		line-height: 1.3;
+		margin: 0;
+		color: var(--text-primary);
+	}
+	.dept-tile-summary {
+		font-size: 0.75rem;
+		color: var(--text-muted);
+		margin: 0;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	/* 9. Doctors 4-Card Horizontal Layout */
+	.doctors-four-grid {
+		display: grid;
+		gap: 1.15rem;
+		grid-template-columns: 1fr;
+	}
+	@media (min-width: 640px) {
+		.doctors-four-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1120px) {
+		.doctors-four-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	.doctor-mockup-card {
+		background: #ffffff;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		padding: 0.85rem;
+		box-shadow: var(--shadow-sm);
+		display: grid;
+		grid-template-columns: 96px 1fr;
+		gap: 0.85rem;
+		align-items: center;
+	}
+	.doctor-mockup-photo {
+		aspect-ratio: 3 / 4;
+		border-radius: var(--radius-sm);
+		background: var(--bg-teal-tint);
+		overflow: hidden;
+	}
+	.doctor-mockup-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top center;
+	}
+	.doctor-photo-fallback {
+		width: 100%;
+		height: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--teal-700);
+	}
+	.doctor-mockup-body {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+	.doctor-mockup-body h3 {
+		font-size: 0.98rem;
+		margin-bottom: 0.12rem;
+	}
+	.doctor-dept {
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: var(--teal-600);
+		margin: 0 0 0.25rem;
+	}
+	.doctor-qual {
+		font-size: 0.77rem;
+		color: var(--text-secondary);
+		margin: 0 0 0.1rem;
+	}
+	.doctor-exp {
+		font-size: 0.77rem;
+		color: var(--text-muted);
+		margin: 0 0 0.6rem;
+	}
+	.doctor-cta {
+		width: fit-content;
+		font-size: 0.76rem;
+		padding: 0.36rem 0.65rem;
+	}
+
+	/* 10. Latest Blog 3-Card Horizontal Grid */
+	.blog-three-grid {
+		display: grid;
+		gap: 1.25rem;
+		grid-template-columns: 1fr;
+	}
+	@media (min-width: 900px) {
+		.blog-three-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.blog-mockup-card {
+		background: #ffffff;
+		border: 1px solid var(--border-subtle);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		box-shadow: var(--shadow-sm);
+		display: grid;
+		grid-template-columns: 120px 1fr;
+	}
+	@media (max-width: 480px) {
+		.blog-mockup-card {
+			grid-template-columns: 1fr;
+		}
+	}
+	.blog-mockup-media {
+		background: var(--bg-teal-tint);
+		min-height: 140px;
+		overflow: hidden;
+	}
+	.blog-mockup-media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.blog-media-fallback {
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(135deg, #eaf2ed 0%, #dceae2 100%);
+		color: var(--teal-700);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.blog-mockup-body {
+		padding: 1rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		min-width: 0;
+	}
+	.blog-category-pill {
+		display: inline-block;
+		width: fit-content;
+		padding: 0.18rem 0.55rem;
+		border-radius: var(--radius-full);
+		background: var(--bg-teal-tint);
+		color: var(--teal-700);
+		font-size: 0.72rem;
+		font-weight: 700;
+	}
+	.blog-mockup-body h3 {
+		font-size: 0.98rem;
+		margin: 0;
+		line-height: 1.32;
+	}
+	.blog-mockup-body h3 a {
+		text-decoration: none;
+		color: var(--text-primary);
+	}
+	.blog-mockup-body h3 a:hover {
+		color: var(--teal-600);
+	}
+	.blog-meta-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		font-size: 0.76rem;
+		color: var(--text-muted);
+		margin-top: auto;
+	}
+	.blog-meta-item {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+	}
+	.blog-read-link {
+		font-weight: 700;
+		font-size: 0.84rem;
+		color: var(--teal-700);
+		text-decoration: none;
+	}
+
+	/* 11. Consultation CTA Banner */
+	.cta-banner {
+		background: linear-gradient(135deg, #eaf2ed 0%, #f3f7f4 100%);
+		border: 1px solid var(--teal-100);
+		border-radius: var(--radius-lg);
+		padding: 2rem 1.75rem;
+		display: flex;
+		flex-direction: column;
+		gap: 1.25rem;
+		align-items: flex-start;
+		justify-content: space-between;
+	}
+	@media (min-width: 900px) {
+		.cta-banner {
+			flex-direction: row;
+			align-items: center;
+			padding: 2.25rem 2.75rem;
+		}
+	}
+	.cta-banner-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		flex-shrink: 0;
+	}
+</style>

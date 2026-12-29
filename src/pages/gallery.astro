@@ -1,0 +1,108 @@
+---
+import { getEmDashCollection, getSiteSettings } from "emdash";
+import { Image } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import { resolveStarterSiteIdentity } from "../utils/site-identity";
+
+const [galleryRes, settings] = await Promise.all([
+	getEmDashCollection("gallery", { limit: 50 }),
+	getSiteSettings(),
+]);
+
+if (Astro.cache?.enabled) Astro.cache.set(galleryRes.cacheHint);
+
+const { siteTitle } = resolveStarterSiteIdentity(settings);
+const items = [...galleryRes.entries].sort(
+	(a, b) => (a.data.display_order ?? 99) - (b.data.display_order ?? 99),
+);
+const categories = ["All", "Facility", "Consultation", "Diagnostics", "Pharmacy", "Community"];
+---
+
+<Base
+	title={`Gallery — ${siteTitle}`}
+	description="Inside AAN Polyclinic — view our consultation suites, diagnostic bay, and patient-friendly facility."
+>
+	<section class="page-hero">
+		<div class="container">
+			<span class="eyebrow">Clinic Tour</span>
+			<h1>AAN Polyclinic Gallery</h1>
+			<p>
+				A look inside our clean, welcoming consultation rooms, diagnostic facilities, and patient lounge.
+			</p>
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="container">
+			<div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:2rem;" role="tablist" aria-label="Gallery categories">
+				{categories.map((cat, idx) => (
+					<button
+						type="button"
+						class={`btn btn-sm gallery-filter-btn ${idx === 0 ? "btn-navy" : "btn-outline"}`}
+						data-category={cat}
+					>
+						{cat}
+					</button>
+				))}
+			</div>
+
+			{items.length === 0 ? (
+				<p>Gallery photos will appear here once uploaded in EmDash Admin.</p>
+			) : (
+				<div class="grid grid-3" id="gallery-grid">
+					{items.map((item) => (
+						<figure
+							class="card gallery-card"
+							data-category={item.data.category || "Facility"}
+							style="margin:0;"
+						>
+							<div style="aspect-ratio:16/10;border-radius:var(--radius-sm);overflow:hidden;background:linear-gradient(135deg, #e6f7f5 0%, #eef5f9 100%);display:flex;align-items:center;justify-content:center;">
+								{item.data.image ? (
+									<Image image={item.data.image} />
+								) : (
+									<div style="text-align:center;padding:1.25rem;color:var(--navy-700);">
+										<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="margin-inline:auto;margin-bottom:0.4rem;" aria-hidden="true">
+											<rect x="3" y="5" width="18" height="14" rx="2" />
+											<circle cx="8.5" cy="10.5" r="1.5" />
+											<path d="M21 16l-5-5-4 4-3-3-6 6" />
+										</svg>
+										<div style="font-size:0.82rem;font-weight:600;">Upload photo in EmDash Admin</div>
+									</div>
+								)}
+							</div>
+							<span class="badge badge-teal">{item.data.category || "Facility"}</span>
+							<figcaption>
+								<strong style="display:block;color:var(--navy-900);margin-bottom:0.2rem;">{item.data.title}</strong>
+								{item.data.caption && (
+									<span style="font-size:0.9rem;color:var(--text-secondary);">{item.data.caption}</span>
+								)}
+							</figcaption>
+						</figure>
+					))}
+				</div>
+			)}
+		</div>
+	</section>
+</Base>
+
+<script>
+	const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(".gallery-filter-btn"));
+	const cards = Array.from(document.querySelectorAll<HTMLElement>(".gallery-card"));
+
+	for (const btn of buttons) {
+		btn.addEventListener("click", () => {
+			const cat = btn.dataset.category || "All";
+			for (const b of buttons) {
+				b.classList.remove("btn-navy");
+				b.classList.add("btn-outline");
+			}
+			btn.classList.remove("btn-outline");
+			btn.classList.add("btn-navy");
+
+			for (const card of cards) {
+				const show = cat === "All" || card.dataset.category === cat;
+				card.style.display = show ? "" : "none";
+			}
+		});
+	}
+</script>

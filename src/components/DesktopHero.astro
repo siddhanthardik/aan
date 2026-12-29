@@ -1,0 +1,277 @@
+---
+import { Image } from "emdash/ui";
+import type { HomepageBanner } from "../../emdash-env";
+
+interface SlideItem {
+	id: string;
+	data: HomepageBanner;
+}
+
+interface Props {
+	slides: SlideItem[];
+	siteTitle: string;
+	siteTagline: string;
+}
+
+const { slides, siteTitle, siteTagline } = Astro.props;
+const effectiveSlides: SlideItem[] =
+	slides.length > 0
+		? slides
+		: [
+				{
+					id: "default-slide",
+					data: {
+						id: "default-slide",
+						slug: "default-slide",
+						status: "published",
+						title: "Comprehensive Care for Your Health, Skin and Smile",
+						eyebrow: "Dermatology & Aesthetic Care  |  Dental Care  |  Family Health & Preventive Care",
+						subheadline:
+							"Personalized medical, dermatology, aesthetic and dental care delivered by experienced specialists in a welcoming clinical environment.",
+						cta_label: "Book Consultation",
+						cta_url: "/contact#appointment-form",
+						secondary_cta_label: "Find a Doctor",
+						secondary_cta_url: "/doctors",
+						createdAt: new Date(),
+						updatedAt: new Date(),
+						publishedAt: new Date(),
+					},
+				},
+		  ];
+---
+
+<section class="desktop-hero-section" aria-label="Featured clinic highlights">
+	<div class="desktop-hero-carousel" data-carousel="desktop">
+		{effectiveSlides.length > 1 && (
+			<button type="button" class="hero-edge-arrow is-prev" data-carousel-prev aria-label="Previous slide">
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+					<path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+			</button>
+		)}
+
+		<div class="container">
+			{effectiveSlides.map((slide, index) => (
+				<div
+					class={`desktop-hero-slide ${index === 0 ? "is-active" : ""}`}
+					data-slide-index={index}
+					hidden={index !== 0}
+				>
+					<div class="desktop-hero-copy">
+						<h1>{slide.data.title}</h1>
+						{slide.data.eyebrow && (
+							<p class="hero-specialties-line">{slide.data.eyebrow}</p>
+						)}
+						{slide.data.subheadline && (
+							<p class="desktop-hero-lead">{slide.data.subheadline}</p>
+						)}
+						<div class="desktop-hero-ctas">
+							<a
+								href={slide.data.cta_url || "/contact#appointment-form"}
+								class="btn btn-navy"
+							>
+								<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+									<rect x="3" y="4" width="18" height="18" rx="2" />
+									<path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round" />
+								</svg>
+								{slide.data.cta_label || "Book Consultation"}
+							</a>
+							<a
+								href={slide.data.secondary_cta_url || "/doctors"}
+								class="btn btn-outline"
+							>
+								<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+									<circle cx="12" cy="8" r="4" />
+									<path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" stroke-linecap="round" />
+								</svg>
+								{slide.data.secondary_cta_label || "Find a Doctor"}
+							</a>
+						</div>
+					</div>
+
+					<div class="desktop-hero-media">
+						{slide.data.image ? (
+							<div class="desktop-hero-img-frame">
+								<Image image={slide.data.image} />
+							</div>
+						) : (
+							<div class="desktop-hero-fallback" aria-hidden="true">
+								<div class="hero-fallback-inner">
+									<svg width="52" height="52" viewBox="0 0 40 40" fill="none">
+										<path d="M20 4C14 10 10 16 10 23a10 10 0 0 0 20 0c0-7-4-13-10-19Z" fill="#0B6B55" />
+										<path d="M20 11c-3.5 4.5-5.5 8.5-5.5 12.5A5.5 5.5 0 0 0 25.5 23.5C25.5 19.5 23.5 15.5 20 11Z" fill="#B18A4A" opacity="0.9" />
+									</svg>
+									<p class="hero-fallback-title">{siteTitle}</p>
+									<p class="hero-fallback-sub">{siteTagline}</p>
+								</div>
+							</div>
+						)}
+					</div>
+				</div>
+			))}
+		</div>
+
+		{effectiveSlides.length > 1 && (
+			<button type="button" class="hero-edge-arrow is-next" data-carousel-next aria-label="Next slide">
+				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+					<path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+			</button>
+		)}
+
+		{effectiveSlides.length > 1 && (
+			<div class="hero-carousel-dots" role="tablist" aria-label="Choose a slide">
+				{effectiveSlides.map((_, idx) => (
+					<button
+						type="button"
+						class={`carousel-dot ${idx === 0 ? "is-active" : ""}`}
+						data-carousel-dot={idx}
+						aria-label={`Slide ${idx + 1}`}
+						aria-selected={idx === 0 ? "true" : "false"}
+					/>
+				))}
+			</div>
+		)}
+	</div>
+</section>
+
+<style>
+	.desktop-hero-section {
+		display: none;
+		position: relative;
+		background: linear-gradient(105deg, #faf8f4 0%, #f3efe8 52%, #eaf2ed 100%);
+		padding-block: 3.25rem 4.75rem;
+		overflow: hidden;
+	}
+	@media (min-width: 960px) {
+		.desktop-hero-section {
+			display: block;
+		}
+	}
+	.desktop-hero-carousel {
+		position: relative;
+	}
+	.desktop-hero-slide {
+		display: grid;
+		grid-template-columns: 1.05fr 0.95fr;
+		gap: 2.75rem;
+		align-items: center;
+	}
+	.desktop-hero-slide[hidden] {
+		display: none;
+	}
+	.desktop-hero-copy h1 {
+		font-size: clamp(2.4rem, 4.1vw, 3.35rem);
+		line-height: 1.1;
+		margin-bottom: 0.9rem;
+		color: var(--text-primary);
+	}
+	.hero-specialties-line {
+		font-size: 0.95rem;
+		font-weight: 600;
+		color: var(--teal-700);
+		margin-bottom: 0.75rem;
+	}
+	.desktop-hero-lead {
+		font-size: 1.02rem;
+		max-width: 50ch;
+		margin-bottom: 1.65rem;
+		color: var(--text-secondary);
+	}
+	.desktop-hero-ctas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.85rem;
+	}
+	.desktop-hero-img-frame {
+		aspect-ratio: 16 / 10;
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+		box-shadow: var(--shadow-lg);
+		background: #ffffff;
+	}
+	.desktop-hero-img-frame :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.desktop-hero-fallback {
+		aspect-ratio: 16 / 10;
+		border-radius: var(--radius-lg);
+		background: linear-gradient(135deg, #073d32 0%, #0b6b55 68%, #b18a4a 140%);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-shadow: var(--shadow-lg);
+		padding: 2rem;
+	}
+	.hero-fallback-inner {
+		text-align: center;
+		color: #ffffff;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.hero-fallback-title {
+		color: #ffffff;
+		font-family: var(--font-serif);
+		font-weight: 600;
+		font-size: 1.65rem;
+		margin: 0;
+	}
+	.hero-fallback-sub {
+		color: #eaf2ed;
+		font-weight: 500;
+		font-size: 0.96rem;
+		margin: 0;
+	}
+	.hero-edge-arrow {
+		position: absolute;
+		top: 46%;
+		transform: translateY(-50%);
+		z-index: 15;
+		width: 38px;
+		height: 38px;
+		border-radius: var(--radius-full);
+		border: 1px solid var(--border-subtle);
+		background: rgba(255, 255, 255, 0.92);
+		color: var(--navy-900);
+		box-shadow: var(--shadow-sm);
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+	}
+	.hero-edge-arrow.is-prev {
+		left: 1rem;
+	}
+	.hero-edge-arrow.is-next {
+		right: 1rem;
+	}
+	.hero-edge-arrow:hover {
+		background: #ffffff;
+		color: var(--teal-600);
+	}
+	.hero-carousel-dots {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem;
+		margin-top: 1.5rem;
+	}
+	.carousel-dot {
+		width: 9px;
+		height: 9px;
+		border-radius: var(--radius-full);
+		border: none;
+		padding: 0;
+		background: #cbd5cf;
+		cursor: pointer;
+		transition: width 0.2s ease, background-color 0.2s ease;
+	}
+	.carousel-dot.is-active {
+		width: 24px;
+		background: var(--navy-900);
+	}
+</style>

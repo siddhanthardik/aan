@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.emdash/
+uploads/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.zip
+
+# Environment
+.env
+.env.*
+!.env.example

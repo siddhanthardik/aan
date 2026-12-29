@@ -1,0 +1,1110 @@
+{
+	"$schema": "https://emdashcms.com/seed.schema.json",
+	"version": "1",
+	"meta": {
+		"name": "AAN Polyclinic",
+		"description": "AAN Polyclinic — Hands that help you heal",
+		"author": "AAN Polyclinic"
+	},
+	"settings": {
+		"title": "AAN Polyclinic",
+		"tagline": "Hands that help you heal"
+	},
+	"collections": [
+		{
+			"slug": "posts",
+			"label": "Blog Posts",
+			"labelSingular": "Blog Post",
+			"urlPattern": "/posts/{slug}",
+			"supports": ["drafts", "revisions", "preview", "search", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "featured_image",
+					"label": "Featured Image",
+					"type": "image"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "excerpt",
+					"label": "Excerpt",
+					"type": "text",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "pages",
+			"label": "Pages",
+			"labelSingular": "Page",
+			"urlPattern": "/{slug}",
+			"supports": ["drafts", "revisions", "preview", "search", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "subtitle",
+					"label": "Subtitle",
+					"type": "string"
+				},
+				{
+					"slug": "hero_image",
+					"label": "Hero Image",
+					"type": "image"
+				},
+				{
+					"slug": "content",
+					"label": "Content",
+					"type": "portableText",
+					"searchable": true
+				}
+			]
+		},
+		{
+			"slug": "departments",
+			"label": "Departments",
+			"labelSingular": "Department",
+			"urlPattern": "/departments#{slug}",
+			"supports": ["drafts", "revisions", "preview", "search", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Department Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "summary",
+					"label": "Short Summary",
+					"type": "text",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "description",
+					"label": "Detailed Description",
+					"type": "portableText",
+					"searchable": true
+				},
+				{
+					"slug": "icon_name",
+					"label": "Icon Key",
+					"type": "string"
+				},
+				{
+					"slug": "featured_image",
+					"label": "Featured Image",
+					"type": "image"
+				},
+				{
+					"slug": "display_order",
+					"label": "Display Order",
+					"type": "integer"
+				},
+				{
+					"slug": "is_featured",
+					"label": "Featured on Homepage",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"slug": "doctors",
+			"label": "Doctors",
+			"labelSingular": "Doctor",
+			"urlPattern": "/doctors#{slug}",
+			"supports": ["drafts", "revisions", "preview", "search", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Doctor Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "qualifications",
+					"label": "Qualifications",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "designation",
+					"label": "Designation",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "department",
+					"label": "Department",
+					"type": "reference",
+					"required": true,
+					"validation": { "targetCollection": "departments" }
+				},
+				{
+					"slug": "experience_years",
+					"label": "Years of Experience",
+					"type": "integer"
+				},
+				{
+					"slug": "consultation_days",
+					"label": "Consultation Days",
+					"type": "string"
+				},
+				{
+					"slug": "consultation_hours",
+					"label": "Consultation Hours",
+					"type": "string"
+				},
+				{
+					"slug": "languages",
+					"label": "Languages Spoken",
+					"type": "string"
+				},
+				{
+					"slug": "bio",
+					"label": "Biography",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "photo",
+					"label": "Profile Photo",
+					"type": "image"
+				},
+				{
+					"slug": "is_featured",
+					"label": "Featured on Homepage",
+					"type": "boolean"
+				},
+				{
+					"slug": "display_order",
+					"label": "Display Order",
+					"type": "integer"
+				}
+			]
+		},
+		{
+			"slug": "diseases_treatments",
+			"label": "Diseases & Treatments",
+			"labelSingular": "Disease / Treatment",
+			"urlPattern": "/departments#{slug}",
+			"supports": ["drafts", "revisions", "preview", "search", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Condition or Treatment Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "entry_type",
+					"label": "Category",
+					"type": "select",
+					"validation": { "options": ["Disease", "Treatment", "Procedure", "Diagnostic"] }
+				},
+				{
+					"slug": "department",
+					"label": "Department",
+					"type": "reference",
+					"validation": { "targetCollection": "departments" }
+				},
+				{
+					"slug": "department_name",
+					"label": "Department Label",
+					"type": "string",
+					"searchable": true
+				},
+				{
+					"slug": "symptoms",
+					"label": "Common Symptoms",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "overview",
+					"label": "Medical Overview",
+					"type": "text",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "treatment_approach",
+					"label": "Treatment Approach",
+					"type": "text",
+					"searchable": true
+				},
+				{
+					"slug": "when_to_visit",
+					"label": "When to Visit a Doctor",
+					"type": "text"
+				},
+				{
+					"slug": "is_featured",
+					"label": "Featured",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"slug": "services",
+			"label": "Services",
+			"labelSingular": "Service",
+			"urlPattern": "/departments#{slug}",
+			"supports": ["drafts", "revisions", "preview", "search", "seo"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Service Name",
+					"type": "string",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "summary",
+					"label": "Summary",
+					"type": "text",
+					"required": true,
+					"searchable": true
+				},
+				{
+					"slug": "department",
+					"label": "Department",
+					"type": "reference",
+					"validation": { "targetCollection": "departments" }
+				},
+				{
+					"slug": "availability",
+					"label": "Availability",
+					"type": "string"
+				},
+				{
+					"slug": "icon_name",
+					"label": "Icon Key",
+					"type": "string"
+				},
+				{
+					"slug": "is_featured",
+					"label": "Featured on Homepage",
+					"type": "boolean"
+				},
+				{
+					"slug": "display_order",
+					"label": "Display Order",
+					"type": "integer"
+				}
+			]
+		},
+		{
+			"slug": "gallery",
+			"label": "Gallery",
+			"labelSingular": "Gallery Item",
+			"urlPattern": "/gallery",
+			"supports": ["drafts", "revisions"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Title",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "category",
+					"label": "Category",
+					"type": "select",
+					"validation": { "options": ["Facility", "Consultation", "Diagnostics", "Pharmacy", "Community"] }
+				},
+				{
+					"slug": "caption",
+					"label": "Caption",
+					"type": "text"
+				},
+				{
+					"slug": "image",
+					"label": "Image",
+					"type": "image"
+				},
+				{
+					"slug": "display_order",
+					"label": "Display Order",
+					"type": "integer"
+				}
+			]
+		},
+		{
+			"slug": "testimonials",
+			"label": "Testimonials",
+			"labelSingular": "Testimonial",
+			"supports": ["drafts", "revisions"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Patient Name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "department_visited",
+					"label": "Department Visited",
+					"type": "string"
+				},
+				{
+					"slug": "rating",
+					"label": "Rating (1-5)",
+					"type": "integer"
+				},
+				{
+					"slug": "quote",
+					"label": "Patient Feedback",
+					"type": "text",
+					"required": true
+				},
+				{
+					"slug": "visit_context",
+					"label": "Visit Context",
+					"type": "string"
+				},
+				{
+					"slug": "is_featured",
+					"label": "Featured on Homepage",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"slug": "homepage_banners",
+			"label": "Homepage Banners",
+			"labelSingular": "Homepage Banner",
+			"supports": ["drafts", "revisions"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Headline",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "eyebrow",
+					"label": "Eyebrow Label",
+					"type": "string"
+				},
+				{
+					"slug": "subheadline",
+					"label": "Subheadline",
+					"type": "text"
+				},
+				{
+					"slug": "cta_label",
+					"label": "Primary Button Label",
+					"type": "string"
+				},
+				{
+					"slug": "cta_url",
+					"label": "Primary Button URL",
+					"type": "string"
+				},
+				{
+					"slug": "secondary_cta_label",
+					"label": "Secondary Button Label",
+					"type": "string"
+				},
+				{
+					"slug": "secondary_cta_url",
+					"label": "Secondary Button URL",
+					"type": "string"
+				},
+				{
+					"slug": "image",
+					"label": "Desktop Banner Image",
+					"type": "image"
+				},
+				{
+					"slug": "mobile_image",
+					"label": "Mobile Banner Image",
+					"type": "image"
+				},
+				{
+					"slug": "display_order",
+					"label": "Display Order",
+					"type": "integer"
+				},
+				{
+					"slug": "is_active",
+					"label": "Active",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"slug": "appointment_enquiries",
+			"label": "Appointment Enquiries",
+			"labelSingular": "Appointment Enquiry",
+			"supports": ["drafts"],
+			"fields": [
+				{
+					"slug": "title",
+					"label": "Patient Name",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "phone",
+					"label": "Phone Number",
+					"type": "string",
+					"required": true
+				},
+				{
+					"slug": "email",
+					"label": "Email Address",
+					"type": "string"
+				},
+				{
+					"slug": "department",
+					"label": "Department",
+					"type": "string"
+				},
+				{
+					"slug": "doctor_preference",
+					"label": "Preferred Doctor",
+					"type": "string"
+				},
+				{
+					"slug": "preferred_date",
+					"label": "Preferred Date",
+					"type": "string"
+				},
+				{
+					"slug": "message",
+					"label": "Symptoms / Notes",
+					"type": "text"
+				},
+				{
+					"slug": "source",
+					"label": "Source",
+					"type": "select",
+					"validation": { "options": ["Website Form", "WhatsApp"] }
+				},
+				{
+					"slug": "enquiry_status",
+					"label": "Enquiry Status",
+					"type": "select",
+					"validation": { "options": ["New", "Contacted", "Scheduled", "Closed"] }
+				},
+				{
+					"slug": "submitted_at",
+					"label": "Submitted At",
+					"type": "datetime"
+				}
+			]
+		}
+	],
+	"taxonomies": [
+		{
+			"name": "category",
+			"label": "Categories",
+			"labelSingular": "Category",
+			"hierarchical": true,
+			"collections": ["posts"],
+			"terms": [
+				{ "slug": "skin-health", "label": "Skin Health" },
+				{ "slug": "dental-care", "label": "Dental Care" },
+				{ "slug": "general-health", "label": "General Health" },
+				{ "slug": "preventive-care", "label": "Preventive Healthcare" },
+				{ "slug": "womens-health", "label": "Women's Health" },
+				{ "slug": "child-health", "label": "Child Health" }
+			]
+		},
+		{
+			"name": "tag",
+			"label": "Tags",
+			"labelSingular": "Tag",
+			"hierarchical": false,
+			"collections": ["posts"],
+			"terms": [
+				{ "slug": "wellness", "label": "Wellness" },
+				{ "slug": "diagnostics", "label": "Diagnostics" },
+				{ "slug": "family-care", "label": "Family Care" }
+			]
+		}
+	],
+	"menus": [
+		{
+			"name": "primary",
+			"label": "Primary Navigation",
+			"items": [
+				{ "type": "custom", "label": "Home", "url": "/" },
+				{ "type": "custom", "label": "About Us", "url": "/about" },
+				{ "type": "custom", "label": "Departments", "url": "/departments" },
+				{ "type": "custom", "label": "Doctors", "url": "/doctors" },
+				{ "type": "custom", "label": "Gallery", "url": "/gallery" },
+				{ "type": "custom", "label": "Blog", "url": "/posts" },
+				{ "type": "custom", "label": "Contact Us", "url": "/contact" }
+			]
+		}
+	],
+	"widgetAreas": [],
+	"content": {
+		"homepage_banners": [
+			{
+				"id": "banner-main",
+				"slug": "primary-clinic-banner",
+				"status": "published",
+				"data": {
+					"title": "Comprehensive Care for Your Health, Skin and Smile",
+					"eyebrow": "Dermatology & Aesthetic Care | Dental Care | Family Health & Preventive Care",
+					"subheadline": "Personalized medical, dermatology, aesthetic and dental care delivered by experienced specialists in a welcoming clinical environment.",
+					"cta_label": "Book Consultation",
+					"cta_url": "/contact#appointment-form",
+					"secondary_cta_label": "Find a Doctor",
+					"secondary_cta_url": "/doctors",
+					"display_order": 1,
+					"is_active": true
+				}
+			}
+		],
+		"departments": [
+			{
+				"id": "dept-dermatology",
+				"slug": "dermatology-aesthetic-care",
+				"status": "published",
+				"data": {
+					"title": "Dermatology & Aesthetic Care",
+					"summary": "Skin health, rejuvenation and advanced aesthetic treatments.",
+					"icon_name": "leaf",
+					"display_order": 1,
+					"is_featured": true
+				}
+			},
+			{
+				"id": "dept-dental",
+				"slug": "dental-care",
+				"status": "published",
+				"data": {
+					"title": "Dental Care",
+					"summary": "Comprehensive dental care for a healthy, confident smile.",
+					"icon_name": "smile",
+					"display_order": 2,
+					"is_featured": true
+				}
+			},
+			{
+				"id": "dept-pediatrics",
+				"slug": "pediatrics",
+				"status": "published",
+				"data": {
+					"title": "Pediatrics & Child Care",
+					"summary": "Gentle, evidence-based care for newborns, infants, children, and adolescents including immunizations and growth monitoring.",
+					"icon_name": "baby",
+					"display_order": 3,
+					"is_featured": true
+				}
+			},
+			{
+				"id": "dept-gynecology",
+				"slug": "gynecology-obstetrics",
+				"status": "published",
+				"data": {
+					"title": "Gynecology & Women's Health",
+					"summary": "Dedicated women's wellness, antenatal care, PCOS management, and preventive screenings in a private, supportive setting.",
+					"icon_name": "heart",
+					"display_order": 4,
+					"is_featured": true
+				}
+			},
+			{
+				"id": "dept-cardiology",
+				"slug": "cardiology",
+				"status": "published",
+				"data": {
+					"title": "Cardiology",
+					"summary": "Preventive cardiac evaluations, ECG, blood pressure and lipid management, and long-term heart health follow-up.",
+					"icon_name": "activity",
+					"display_order": 5,
+					"is_featured": true
+				}
+			},
+			{
+				"id": "dept-orthopedics",
+				"slug": "orthopedics",
+				"status": "published",
+				"data": {
+					"title": "Orthopedics & Joint Care",
+					"summary": "Evaluation and non-surgical management of joint pain, sports injuries, back pain, arthritis, and fracture follow-up.",
+					"icon_name": "bone",
+					"display_order": 6,
+					"is_featured": true
+				}
+			},
+			{
+				"id": "dept-general-medicine",
+				"slug": "general-medicine",
+				"status": "published",
+				"data": {
+					"title": "General Medicine",
+					"summary": "Comprehensive adult primary care, fever and infection management, diabetes, hypertension, and preventive health checkups.",
+					"icon_name": "stethoscope",
+					"display_order": 7,
+					"is_featured": true
+				}
+			}
+		],
+		"doctors": [
+			{
+				"id": "doc-meraj-ahmad",
+				"slug": "dr-meraj-ahmad",
+				"status": "published",
+				"data": {
+					"title": "Dr. Meraj Ahmad",
+					"qualifications": "MBBS, MD (Internal Medicine)",
+					"designation": "Senior Consultant Physician",
+					"department": "dept-general-medicine",
+					"experience_years": 15,
+					"consultation_days": "Mon – Sat",
+					"consultation_hours": "9:30 AM – 1:30 PM, 5:30 PM – 8:30 PM",
+					"languages": "English, Hindi, Urdu",
+					"bio": "Specializes in chronic disease management including diabetes, hypertension, thyroid disorders, and acute infectious illnesses with a patient-first approach.",
+					"is_featured": true,
+					"display_order": 1
+				}
+			},
+			{
+				"id": "doc-ananya-sharma",
+				"slug": "dr-ananya-sharma",
+				"status": "published",
+				"data": {
+					"title": "Dr. Ananya Sharma",
+					"qualifications": "MBBS, MD (Pediatrics)",
+					"designation": "Consultant Pediatrician",
+					"department": "dept-pediatrics",
+					"experience_years": 10,
+					"consultation_days": "Mon – Sat",
+					"consultation_hours": "10:00 AM – 2:00 PM",
+					"languages": "English, Hindi",
+					"bio": "Provides comprehensive newborn care, childhood vaccination guidance, respiratory care, and developmental assessments.",
+					"is_featured": true,
+					"display_order": 2
+				}
+			},
+			{
+				"id": "doc-farah-khan",
+				"slug": "dr-farah-khan",
+				"status": "published",
+				"data": {
+					"title": "Dr. Farah Khan",
+					"qualifications": "MBBS, MS (OBG)",
+					"designation": "Consultant Gynecologist",
+					"department": "dept-gynecology",
+					"experience_years": 12,
+					"consultation_days": "Mon, Wed, Fri, Sat",
+					"consultation_hours": "4:00 PM – 8:00 PM",
+					"languages": "English, Hindi, Urdu",
+					"bio": "Focused on antenatal care, adolescent health, PCOS management, and preventive women's screenings.",
+					"is_featured": true,
+					"display_order": 3
+				}
+			},
+			{
+				"id": "doc-rajesh-verma",
+				"slug": "dr-rajesh-verma",
+				"status": "published",
+				"data": {
+					"title": "Dr. Rajesh Verma",
+					"qualifications": "MBBS, MS (Orthopedics)",
+					"designation": "Consultant Orthopedic Specialist",
+					"department": "dept-orthopedics",
+					"experience_years": 11,
+					"consultation_days": "Tue, Thu, Sat",
+					"consultation_hours": "5:00 PM – 8:30 PM",
+					"languages": "English, Hindi",
+					"bio": "Treats joint pain, osteoarthritis, sports injuries, spine care, and post-fracture rehabilitation.",
+					"is_featured": true,
+					"display_order": 4
+				}
+			}
+		],
+		"diseases_treatments": [
+			{
+				"id": "cond-diabetes",
+				"slug": "diabetes-management",
+				"status": "published",
+				"data": {
+					"title": "Type 2 Diabetes & Metabolic Care",
+					"entry_type": "Disease",
+					"department": "dept-general-medicine",
+					"department_name": "General Medicine",
+					"symptoms": "Increased thirst, frequent urination, unexplained fatigue, slow-healing wounds, blurred vision.",
+					"overview": "Structured blood sugar monitoring, HbA1c tracking, nutrition counseling, and personalized medication plans to prevent long-term complications.",
+					"treatment_approach": "Quarterly HbA1c review, lipid and kidney screening, lifestyle coaching, and tailored oral or injectable therapy.",
+					"when_to_visit": "Schedule a consultation if fasting glucose exceeds 100 mg/dL or you experience persistent fatigue.",
+					"is_featured": true
+				}
+			},
+			{
+				"id": "cond-hypertension",
+				"slug": "hypertension-heart-care",
+				"status": "published",
+				"data": {
+					"title": "Hypertension & Preventive Cardiology",
+					"entry_type": "Treatment",
+					"department": "dept-cardiology",
+					"department_name": "Cardiology & Heart Care",
+					"symptoms": "Often silent; occasional morning headaches, dizziness, shortness of breath, or chest tightness.",
+					"overview": "Accurate blood pressure profiling, ECG evaluation, and cardiovascular risk reduction tailored to your age and health history.",
+					"treatment_approach": "12-lead ECG, ambulatory BP tracking, dietary sodium guidance, and evidence-based antihypertensive care.",
+					"when_to_visit": "Seek prompt evaluation if readings repeatedly exceed 130/80 mmHg or if you have chest discomfort.",
+					"is_featured": true
+				}
+			},
+			{
+				"id": "cond-pediatric-immunization",
+				"slug": "childhood-immunization",
+				"status": "published",
+				"data": {
+					"title": "Childhood Immunization & Growth Checks",
+					"entry_type": "Procedure",
+					"department": "dept-pediatrics",
+					"department_name": "Pediatrics & Child Care",
+					"symptoms": "Routine preventive care for infants, toddlers, and school-age children.",
+					"overview": "Complete IAP/WHO-aligned vaccination schedules, cold-chain assured vaccines, and milestone tracking.",
+					"treatment_approach": "Scheduled immunization visits paired with height, weight, and nutritional counseling.",
+					"when_to_visit": "Follow your pediatrician's vaccination calendar from birth through adolescence.",
+					"is_featured": true
+				}
+			},
+			{
+				"id": "cond-joint-pain",
+				"slug": "arthritis-joint-pain",
+				"status": "published",
+				"data": {
+					"title": "Osteoarthritis & Joint Pain Management",
+					"entry_type": "Treatment",
+					"department": "dept-orthopedics",
+					"department_name": "Orthopedics & Joint Care",
+					"symptoms": "Morning joint stiffness, knee or hip pain when climbing stairs, swelling, reduced mobility.",
+					"overview": "Targeted non-surgical orthopedic care to relieve pain, preserve joint function, and restore daily mobility.",
+					"treatment_approach": "Clinical joint evaluation, physiotherapy guidance, targeted pain relief, and bone-health support.",
+					"when_to_visit": "Visit if joint pain lasts more than two weeks or limits everyday movement.",
+					"is_featured": true
+				}
+			},
+			{
+				"id": "cond-pcos",
+				"slug": "pcos-hormonal-care",
+				"status": "published",
+				"data": {
+					"title": "PCOS & Hormonal Wellness",
+					"entry_type": "Disease",
+					"department": "dept-gynecology",
+					"department_name": "Gynecology & Women's Health",
+					"symptoms": "Irregular cycles, acne, weight fluctuations, fatigue, or fertility concerns.",
+					"overview": "Holistic gynecological and metabolic evaluation to regulate cycles and support long-term hormonal balance.",
+					"treatment_approach": "Hormone and thyroid panels, ultrasound coordination, nutrition planning, and individualized medical therapy.",
+					"when_to_visit": "Consult a gynecologist if menstrual cycles are consistently irregular or delayed.",
+					"is_featured": true
+				}
+			},
+			{
+				"id": "cond-health-panel",
+				"slug": "comprehensive-health-checkup",
+				"status": "published",
+				"data": {
+					"title": "Comprehensive Preventive Health Panel",
+					"entry_type": "Diagnostic",
+					"department": "dept-diagnostics",
+					"department_name": "Diagnostics & Pathology",
+					"symptoms": "Recommended annually for adults 25+ for early detection of silent conditions.",
+					"overview": "Includes CBC, fasting blood sugar, HbA1c, lipid profile, liver & kidney function, thyroid profile, and ECG.",
+					"treatment_approach": "Morning sample collection with same-day digital reports and doctor review.",
+					"when_to_visit": "Book an annual screening even when you feel completely healthy.",
+					"is_featured": true
+				}
+			}
+		],
+		"services": [
+			{
+				"id": "srv-opd",
+				"slug": "specialist-opd-consultations",
+				"status": "published",
+				"data": {
+					"title": "Specialist OPD Consultations",
+					"summary": "Scheduled and walk-in consultations across General Medicine, Pediatrics, Gynecology, Cardiology, and Orthopedics.",
+					"department": "dept-general-medicine",
+					"availability": "Mon – Sat · 9:00 AM – 9:00 PM",
+					"icon_name": "calendar",
+					"is_featured": true,
+					"display_order": 1
+				}
+			},
+			{
+				"id": "srv-diagnostics",
+				"slug": "in-house-diagnostics",
+				"status": "published",
+				"data": {
+					"title": "In-House Diagnostics & ECG",
+					"summary": "On-site blood sample collection, 12-lead ECG, and rapid pathology reporting for faster clinical decisions.",
+					"department": "dept-diagnostics",
+					"availability": "Mon – Sat · 7:30 AM – 7:00 PM",
+					"icon_name": "flask",
+					"is_featured": true,
+					"display_order": 2
+				}
+			},
+			{
+				"id": "srv-vaccination",
+				"slug": "immunization-clinic",
+				"status": "published",
+				"data": {
+					"title": "Child & Adult Immunization",
+					"summary": "Complete pediatric vaccination schedules, flu shots, and adult preventive vaccines with strict cold-chain care.",
+					"department": "dept-pediatrics",
+					"availability": "Mon – Sat · 10:00 AM – 6:00 PM",
+					"icon_name": "shield",
+					"is_featured": true,
+					"display_order": 3
+				}
+			},
+			{
+				"id": "srv-preventive",
+				"slug": "preventive-health-packages",
+				"status": "published",
+				"data": {
+					"title": "Preventive Health Checkups",
+					"summary": "Tailored executive, senior citizen, diabetes, and women's wellness screening packages with doctor follow-up.",
+					"department": "dept-diagnostics",
+					"availability": "Morning Fasting Slots Available",
+					"icon_name": "clipboard",
+					"is_featured": true,
+					"display_order": 4
+				}
+			}
+		],
+		"testimonials": [
+			{
+				"id": "test-1",
+				"slug": "ramesh-kulkarni",
+				"status": "published",
+				"data": {
+					"title": "Ramesh Kulkarni",
+					"department_visited": "General Medicine",
+					"rating": 5,
+					"quote": "Dr. Meraj Ahmad listens patiently and explains every test report clearly. Having the lab right inside the polyclinic saved us an entire day.",
+					"visit_context": "Diabetes & Preventive Care",
+					"is_featured": true
+				}
+			},
+			{
+				"id": "test-2",
+				"slug": "sana-fatima",
+				"status": "published",
+				"data": {
+					"title": "Sana Fatima",
+					"department_visited": "Pediatrics & Child Care",
+					"rating": 5,
+					"quote": "Clean, calm environment and minimal waiting time. Dr. Ananya made our daughter completely comfortable during her vaccination visit.",
+					"visit_context": "Pediatric Immunization",
+					"is_featured": true
+				}
+			},
+			{
+				"id": "test-3",
+				"slug": "vivek-nair",
+				"status": "published",
+				"data": {
+					"title": "Vivek Nair",
+					"department_visited": "Orthopedics & Joint Care",
+					"rating": 5,
+					"quote": "Prompt appointment booking on WhatsApp and thoughtful orthopedic care that helped my father walk comfortably again.",
+					"visit_context": "Joint Pain Consultation",
+					"is_featured": true
+				}
+			}
+		],
+		"gallery": [
+			{
+				"id": "gal-1",
+				"slug": "reception-waiting-lounge",
+				"status": "published",
+				"data": {
+					"title": "Patient Reception & Waiting Lounge",
+					"category": "Facility",
+					"caption": "Bright, hygienic, and accessible waiting area designed for patient comfort.",
+					"display_order": 1
+				}
+			},
+			{
+				"id": "gal-2",
+				"slug": "specialist-consultation-suite",
+				"status": "published",
+				"data": {
+					"title": "Specialist Consultation Suite",
+					"category": "Consultation",
+					"caption": "Private consultation rooms equipped for thorough clinical examinations.",
+					"display_order": 2
+				}
+			},
+			{
+				"id": "gal-3",
+				"slug": "diagnostics-collection-bay",
+				"status": "published",
+				"data": {
+					"title": "Diagnostics & Sample Collection Bay",
+					"category": "Diagnostics",
+					"caption": "Dedicated phlebotomy and ECG bay for same-day diagnostic accuracy.",
+					"display_order": 3
+				}
+			}
+		],
+		"pages": [
+			{
+				"id": "about",
+				"slug": "about",
+				"status": "published",
+				"data": {
+					"title": "About AAN Polyclinic",
+					"subtitle": "Hands that help you heal — accessible, ethical multispecialty healthcare for your family.",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "AAN Polyclinic brings together experienced specialist physicians, evidence-based diagnostics, and compassionate support staff under one roof. Our guiding principle — Hands that help you heal — shapes every consultation, diagnostic test, and follow-up.",
+									"_key": "a1"
+								}
+							],
+							"_key": "a0"
+						},
+						{
+							"_type": "block",
+							"style": "h2",
+							"children": [
+								{
+									"_type": "span",
+									"text": "Our Clinical Philosophy",
+									"_key": "a3"
+								}
+							],
+							"_key": "a2"
+						},
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "We believe quality outpatient care should be unhurried, transparent, and coordinated. Patients receive clear explanations of their diagnosis, only necessary investigations, and seamless follow-up between specialists and diagnostics.",
+									"_key": "a5"
+								}
+							],
+							"_key": "a4"
+						}
+					]
+				}
+			}
+		],
+		"posts": [
+			{
+				"id": "post-skin-routine",
+				"slug": "simple-effective-skin-care-routine-for-healthy-skin",
+				"status": "published",
+				"data": {
+					"title": "A Simple, Effective Skin Care Routine for Healthy Skin",
+					"excerpt": "How gentle cleansing, targeted hydration, and daily sun protection support long-term skin barrier health.",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "Healthy skin does not require a complicated ten-step routine. Dermatologists recommend three consistent fundamentals: a gentle non-stripping cleanser, a barrier-supporting moisturizer suited to your skin type, and broad-spectrum SPF 30+ sunscreen every morning.",
+									"_key": "sp1"
+								}
+							],
+							"_key": "sp0"
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["skin-health"],
+					"tag": ["wellness"]
+				}
+			},
+			{
+				"id": "post-dental-habits",
+				"slug": "daily-dental-care-habits-for-a-healthier-brighter-smile",
+				"status": "published",
+				"data": {
+					"title": "Daily Dental Care Habits for a Healthier, Brighter Smile",
+					"excerpt": "Practical brushing, flossing, and preventive checkup habits that protect enamel and gum health.",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "Consistent twice-daily brushing with fluoride toothpaste, gentle interdental cleaning, and six-monthly dental checkups help prevent cavities, gum inflammation, and sensitivity before complex treatment is needed.",
+									"_key": "dp1"
+								}
+							],
+							"_key": "dp0"
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["dental-care"],
+					"tag": ["wellness"]
+				}
+			},
+			{
+				"id": "post-preventive-checkup",
+				"slug": "why-annual-preventive-health-checkups-matter",
+				"status": "published",
+				"data": {
+					"title": "Why Annual Preventive Health Checkups Matter",
+					"excerpt": "Early screening for blood pressure, blood sugar, and cholesterol helps catch silent risks years before symptoms appear.",
+					"content": [
+						{
+							"_type": "block",
+							"style": "normal",
+							"children": [
+								{
+									"_type": "span",
+									"text": "Many common chronic conditions — including hypertension, type 2 diabetes, and thyroid imbalances — develop quietly over years. A simple annual checkup at AAN Polyclinic gives you clear baseline numbers and a practical plan to stay healthy.",
+									"_key": "p1"
+								}
+							],
+							"_key": "p0"
+						}
+					]
+				},
+				"taxonomies": {
+					"category": ["preventive-care"],
+					"tag": ["wellness", "diagnostics"]
+				}
+			}
+		]
+	}
+}

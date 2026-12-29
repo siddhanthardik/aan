@@ -1,0 +1,85 @@
+---
+import { getEmDashEntry, getSeoMeta, getSiteSettings } from "emdash";
+import { Image, PortableText } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import { buildWhatsAppUrl, resolveStarterSiteIdentity } from "../utils/site-identity";
+
+const [{ entry: aboutPage, cacheHint }, settings] = await Promise.all([
+	getEmDashEntry("pages", "about"),
+	getSiteSettings(),
+]);
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const { siteTitle } = resolveStarterSiteIdentity(settings);
+const seo = aboutPage
+	? getSeoMeta(aboutPage, {
+			siteTitle,
+			siteUrl: Astro.url.origin,
+			path: "/about",
+	  })
+	: {
+			title: `About Us — ${siteTitle}`,
+			ogTitle: `About ${siteTitle}`,
+			description: "Learn about AAN Polyclinic — Hands that help you heal.",
+			canonical: `${Astro.url.origin}/about`,
+	  };
+
+const whatsappUrl = buildWhatsAppUrl();
+---
+
+<Base
+	title={seo.title}
+	pageTitle={seo.ogTitle}
+	description={seo.description}
+	canonical={seo.canonical}
+	content={aboutPage ? { collection: "pages", id: aboutPage.data.id, slug: "about" } : undefined}
+>
+	<section class="page-hero">
+		<div class="container">
+			<span class="eyebrow">About {siteTitle}</span>
+			<h1 {...(aboutPage?.edit.title ?? {})}>
+				{aboutPage?.data.title || "About AAN Polyclinic"}
+			</h1>
+			<p>
+				{aboutPage?.data.subtitle || "Hands that help you heal — accessible, ethical multispecialty healthcare for your family."}
+			</p>
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="container grid grid-2" style="gap:2.5rem;align-items:start;">
+			<div class="prose">
+				{aboutPage?.data.content ? (
+					<PortableText value={aboutPage.data.content} />
+				) : (
+					<p>
+						AAN Polyclinic brings together experienced specialist physicians, reliable diagnostics, and compassionate support staff under one roof.
+					</p>
+				)}
+			</div>
+
+			<div style="display:flex;flex-direction:column;gap:1.25rem;">
+				{aboutPage?.data.hero_image && (
+					<div style="border-radius:var(--radius-md);overflow:hidden;border:1px solid var(--border-subtle);">
+						<Image image={aboutPage.data.hero_image} />
+					</div>
+				)}
+				<div class="card" style="border-top:4px solid var(--teal-600);">
+					<h3>Why Patients Trust AAN Polyclinic</h3>
+					<ul style="margin:0;padding-left:1.2rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:0.5rem;">
+						<li><strong>Experienced Specialists:</strong> Senior consultants across core family specialties.</li>
+						<li><strong>Ethical Care:</strong> Evidence-based advice with transparent investigations.</li>
+						<li><strong>Coordinated Diagnostics:</strong> In-house lab collection &amp; ECG for faster answers.</li>
+						<li><strong>Easy Scheduling:</strong> Online enquiry form and instant WhatsApp booking.</li>
+					</ul>
+					<div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-top:0.5rem;">
+						<a href="/doctors" class="btn btn-navy btn-sm">Meet Our Doctors</a>
+						<a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+							Book on WhatsApp
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</Base>

@@ -1,0 +1,177 @@
+---
+import { getEmDashCollection, getSiteSettings } from "emdash";
+import { Image } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import { buildWhatsAppUrl, resolveStarterSiteIdentity } from "../utils/site-identity";
+import { resolveDoctorDepartmentTitles } from "../utils/doctor-department";
+
+const initialDept = (Astro.url.searchParams.get("department") || "").trim();
+
+const [doctorsRes, deptsRes, settings] = await Promise.all([
+	getEmDashCollection("doctors", { limit: 50 }),
+	getEmDashCollection("departments", { limit: 30 }),
+	getSiteSettings(),
+]);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(doctorsRes.cacheHint);
+	Astro.cache.set(deptsRes.cacheHint);
+}
+
+const { siteTitle } = resolveStarterSiteIdentity(settings);
+const doctors = [...doctorsRes.entries].sort(
+	(a, b) => (a.data.display_order ?? 99) - (b.data.display_order ?? 99),
+);
+const doctorDeptTitles = await resolveDoctorDepartmentTitles(doctors, deptsRes.entries);
+function getDoctorDepartmentTitle(doc: (typeof doctors)[number]): string {
+	return doctorDeptTitles.get(doc.id) ?? "";
+}
+const departmentNames = [...deptsRes.entries]
+	.sort((a, b) => (a.data.display_order ?? 99) - (b.data.display_order ?? 99))
+	.map((d) => d.data.title);
+---
+
+<Base
+	title={`Our Doctors — ${siteTitle}`}
+	description="Search specialist doctors at AAN Polyclinic by name, specialty, or department and view OPD consultation hours."
+>
+	<section class="page-hero">
+		<div class="container">
+			<span class="eyebrow">Medical Specialists</span>
+			<h1>Find a Doctor at {siteTitle}</h1>
+			<p>
+				Search our consultant physicians by name, qualification, or department and book your OPD visit.
+			</p>
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="container">
+			<div class="search-bar" role="search" aria-label="Search doctors and departments">
+				<div class="field-group">
+					<label for="doctor-search">Search Doctor Name, Qualification, or Specialty</label>
+					<input
+						id="doctor-search"
+						type="search"
+						class="input"
+						placeholder="e.g. Dr. Meraj, Pediatrics, MD, Orthopedics..."
+					/>
+				</div>
+				<div class="field-group" style="max-width:280px;">
+					<label for="doctor-dept-filter">Filter by Department</label>
+					<select id="doctor-dept-filter" class="select">
+						<option value="">All Departments</option>
+						{departmentNames.map((name) => (
+							<option value={name} selected={name === initialDept}>{name}</option>
+						))}
+					</select>
+				</div>
+			</div>
+
+			<div id="doctors-grid" class="grid grid-2">
+				{doctors.map((doc) => {
+					const deptTitle = getDoctorDepartmentTitle(doc);
+					const waHref = buildWhatsAppUrl(
+						`Hello AAN Polyclinic, I would like to book an appointment with ${doc.data.title}${deptTitle ? ` (${deptTitle})` : ""}.`,
+					);
+					return (
+						<article
+							id={doc.id}
+							class="card doctor-card"
+							data-dept={deptTitle.toLowerCase()}
+							data-search={`${doc.data.title} ${doc.data.qualifications} ${doc.data.designation} ${deptTitle} ${doc.data.bio || ""}`.toLowerCase()}
+						>
+							<div style="display:flex;gap:1.15rem;align-items:center;">
+								<div style="width:84px;height:84px;border-radius:9999px;overflow:hidden;background:var(--bg-teal-tint);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid var(--teal-100);">
+									{doc.data.photo ? (
+										<Image image={doc.data.photo} />
+									) : (
+										<span style="font-weight:800;font-size:1.4rem;color:var(--navy-900);">
+											{doc.data.title.replace(/^Dr\.\s*/i, "").slice(0, 2).toUpperCase()}
+										</span>
+									)}
+								</div>
+								<div>
+									<span class="badge badge-teal" style="margin-bottom:0.35rem;">
+										{deptTitle || "Consultant"}
+									</span>
+									<h2 {...doc.edit.title} style="font-size:1.3rem;margin-bottom:0.15rem;">
+										{doc.data.title}
+									</h2>
+									<p style="font-size:0.9rem;font-weight:600;color:var(--navy-700);margin-bottom:0.1rem;">
+										{doc.data.qualifications}
+									</p>
+									<p style="font-size:0.86rem;color:var(--text-muted);margin-bottom:0;">
+										{doc.data.designation}
+										{doc.data.experience_years ? ` · ${doc.data.experience_years}+ years experience` : ""}
+									</p>
+								</div>
+							</div>
+
+							{doc.data.bio && <p style="font-size:0.94rem;margin-bottom:0.25rem;">{doc.data.bio}</p>}
+
+							<div style="background:var(--bg-surface);border-radius:var(--radius-sm);padding:0.85rem 1rem;font-size:0.88rem;display:flex;flex-direction:column;gap:0.25rem;">
+								{doc.data.consultation_days && (
+									<div><strong>OPD Days:</strong> {doc.data.consultation_days}</div>
+								)}
+								{doc.data.consultation_hours && (
+									<div><strong>Timings:</strong> {doc.data.consultation_hours}</div>
+								)}
+								{doc.data.languages && (
+									<div><strong>Languages:</strong> {doc.data.languages}</div>
+								)}
+							</div>
+
+							<div style="display:flex;flex-wrap:wrap;gap:0.65rem;margin-top:auto;">
+								<a
+									href={`/contact?doctor=${encodeURIComponent(doc.data.title)}&department=${encodeURIComponent(deptTitle)}#appointment-form`}
+									class="btn btn-primary btn-sm"
+								>
+									Book Appointment
+								</a>
+								<a
+									href={waHref}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="btn btn-outline btn-sm"
+								>
+									WhatsApp Booking
+								</a>
+							</div>
+						</article>
+					);
+				})}
+			</div>
+
+			<p id="doctors-empty" hidden style="margin-top:1.5rem;color:var(--text-muted);">
+				No doctors matched your search criteria. Try clearing the filter.
+			</p>
+		</div>
+	</section>
+</Base>
+
+<script>
+	const input = document.getElementById("doctor-search") as HTMLInputElement | null;
+	const deptSelect = document.getElementById("doctor-dept-filter") as HTMLSelectElement | null;
+	const cards = Array.from(document.querySelectorAll<HTMLElement>(".doctor-card"));
+	const emptyMsg = document.getElementById("doctors-empty");
+
+	function filterDoctors() {
+		const q = (input?.value || "").trim().toLowerCase();
+		const d = (deptSelect?.value || "").trim().toLowerCase();
+		let visible = 0;
+
+		for (const card of cards) {
+			const matchQ = !q || (card.dataset.search || "").includes(q);
+			const matchD = !d || card.dataset.dept === d;
+			const show = matchQ && matchD;
+			card.style.display = show ? "" : "none";
+			if (show) visible++;
+		}
+		if (emptyMsg) emptyMsg.hidden = visible > 0;
+	}
+
+	input?.addEventListener("input", filterDoctors);
+	deptSelect?.addEventListener("change", filterDoctors);
+	filterDoctors();
+</script>

@@ -1,0 +1,167 @@
+---
+import { Image } from "emdash/ui";
+import type { HomepageBanner } from "../../emdash-env";
+
+interface SlideItem {
+	id: string;
+	data: HomepageBanner;
+}
+
+interface Props {
+	slides: SlideItem[];
+	siteTitle: string;
+	siteTagline: string;
+}
+
+const { slides, siteTitle, siteTagline } = Astro.props;
+const effectiveSlides: SlideItem[] =
+	slides.length > 0
+		? slides
+		: [
+				{
+					id: "default-mobile-slide",
+					data: {
+						id: "default-mobile-slide",
+						slug: "default-mobile-slide",
+						status: "published",
+						title: "Comprehensive Care for Your Health, Skin and Smile",
+						eyebrow: "Dermatology & Aesthetic Care | Dental Care | Family Health",
+						subheadline:
+							"Personalized medical, dermatology, aesthetic and dental care delivered by experienced specialists.",
+						cta_label: "Book Consultation",
+						cta_url: "/contact#appointment-form",
+						secondary_cta_label: "Find a Doctor",
+						secondary_cta_url: "/doctors",
+						createdAt: new Date(),
+						updatedAt: new Date(),
+						publishedAt: new Date(),
+					},
+				},
+		  ];
+---
+
+<section class="mobile-hero-section" aria-label="Featured clinic highlights">
+	<div class="container">
+		<div class="mobile-hero-carousel" data-carousel="mobile">
+			{effectiveSlides.map((slide, index) => {
+				const mobileImg = slide.data.mobile_image || slide.data.image;
+				return (
+					<div
+						class={`mobile-hero-slide ${index === 0 ? "is-active" : ""}`}
+						data-slide-index={index}
+						hidden={index !== 0}
+					>
+						<div class="mobile-hero-media">
+							{mobileImg ? (
+								<div class="mobile-hero-img-frame">
+									<Image image={mobileImg} />
+								</div>
+							) : (
+								<div class="mobile-hero-fallback" aria-hidden="true">
+									<svg width="34" height="34" viewBox="0 0 40 40" fill="none">
+										<path d="M20 4C14 10 10 16 10 23a10 10 0 0 0 20 0c0-7-4-13-10-19Z" fill="#0B6B55" />
+										<path d="M20 11c-3.5 4.5-5.5 8.5-5.5 12.5A5.5 5.5 0 0 0 25.5 23.5C25.5 19.5 23.5 15.5 20 11Z" fill="#B18A4A" opacity="0.9" />
+									</svg>
+									<div>
+										<strong style="display:block;color:#ffffff;font-family:var(--font-serif);font-size:1.2rem;">{siteTitle}</strong>
+										<span style="color:#eaf2ed;font-size:0.84rem;font-weight:500;">{siteTagline}</span>
+									</div>
+								</div>
+							)}
+						</div>
+
+						<div class="mobile-hero-copy">
+							<h1 style="font-size:2rem;line-height:1.12;margin-bottom:0.55rem;">{slide.data.title}</h1>
+							{slide.data.eyebrow && (
+								<p style="font-size:0.84rem;font-weight:600;color:var(--teal-700);margin-bottom:0.55rem;">{slide.data.eyebrow}</p>
+							)}
+							{slide.data.subheadline && (
+								<p style="font-size:0.95rem;margin-bottom:1.15rem;">{slide.data.subheadline}</p>
+							)}
+							<div style="display:grid;grid-template-columns:1fr;gap:0.65rem;">
+								<a href={slide.data.cta_url || "/contact#appointment-form"} class="btn btn-navy">
+									{slide.data.cta_label || "Book Consultation"}
+								</a>
+								<a href={slide.data.secondary_cta_url || "/doctors"} class="btn btn-outline">
+									{slide.data.secondary_cta_label || "Find a Doctor"}
+								</a>
+							</div>
+						</div>
+					</div>
+				);
+			})}
+
+			{effectiveSlides.length > 1 && (
+				<div class="mobile-carousel-dots" role="tablist" aria-label="Choose a slide">
+					{effectiveSlides.map((_, idx) => (
+						<button
+							type="button"
+							class={`carousel-dot ${idx === 0 ? "is-active" : ""}`}
+							data-carousel-dot={idx}
+							aria-label={`Slide ${idx + 1}`}
+							aria-selected={idx === 0 ? "true" : "false"}
+						/>
+					))}
+				</div>
+			)}
+		</div>
+	</div>
+</section>
+
+<style>
+	.mobile-hero-section {
+		display: block;
+		background: linear-gradient(180deg, #faf8f4 0%, #ffffff 100%);
+		padding-block: 1.35rem 1.75rem;
+	}
+	@media (min-width: 960px) {
+		.mobile-hero-section {
+			display: none;
+		}
+	}
+	.mobile-hero-slide[hidden] {
+		display: none;
+	}
+	.mobile-hero-media {
+		margin-bottom: 1.15rem;
+	}
+	.mobile-hero-img-frame {
+		aspect-ratio: 16 / 9;
+		border-radius: var(--radius-md);
+		overflow: hidden;
+		border: 1px solid var(--border-subtle);
+		box-shadow: var(--shadow-sm);
+	}
+	.mobile-hero-img-frame :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.mobile-hero-fallback {
+		border-radius: var(--radius-md);
+		background: linear-gradient(135deg, #073d32 0%, #0b6b55 100%);
+		padding: 1.15rem 1.25rem;
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+	}
+	.mobile-carousel-dots {
+		display: flex;
+		justify-content: center;
+		gap: 0.5rem;
+		margin-top: 1.15rem;
+	}
+	.carousel-dot {
+		width: 9px;
+		height: 9px;
+		border-radius: var(--radius-full);
+		border: none;
+		padding: 0;
+		background: #cbd5cf;
+		cursor: pointer;
+	}
+	.carousel-dot.is-active {
+		width: 24px;
+		background: var(--navy-900);
+	}
+</style>

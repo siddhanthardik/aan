@@ -1,0 +1,128 @@
+---
+import { getSiteSettings } from "emdash";
+import { CLINIC_INFO, buildWhatsAppUrl } from "../utils/site-identity";
+
+interface Props {
+	siteTitle: string;
+	siteTagline: string;
+}
+
+const { siteTitle, siteTagline } = Astro.props;
+const settings = await getSiteSettings();
+const social = (settings as { social?: Record<string, string> } | undefined)?.social;
+const socialLinks = [
+	{ name: "Instagram", url: social?.instagram },
+	{ name: "Facebook", url: social?.facebook },
+	{ name: "YouTube", url: social?.youtube },
+	{ name: "LinkedIn", url: social?.linkedin },
+].filter((s): s is { name: string; url: string } => Boolean(s.url));
+
+const whatsappUrl = buildWhatsAppUrl();
+---
+
+<footer class="site-footer">
+	<div class="container">
+		<div class="footer-grid">
+			<div>
+				<div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:0.85rem;">
+					<svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+						<path d="M20 4C14 10 10 16 10 23a10 10 0 0 0 20 0c0-7-4-13-10-19Z" fill="#0B6B55" />
+						<path d="M20 11c-3.5 4.5-5.5 8.5-5.5 12.5A5.5 5.5 0 0 0 25.5 23.5C25.5 19.5 23.5 15.5 20 11Z" fill="#B18A4A" opacity="0.9" />
+					</svg>
+					<div>
+						<h3 style="margin:0;font-size:1.2rem;color:#ffffff;font-family:var(--font-serif);">{siteTitle}</h3>
+						<span class="footer-tagline" style="font-size:0.78rem;display:block;margin:0;color:#d8e8df;">{siteTagline}</span>
+					</div>
+				</div>
+				<p class="footer-intro">
+					A multispecialty clinic offering expert care in dermatology, aesthetic treatments, dental care and essential medical services for you and your family.
+				</p>
+				{socialLinks.length > 0 && (
+					<div style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-top:0.85rem;">
+						{socialLinks.map((s) => (
+							<a href={s.url} target="_blank" rel="noopener noreferrer" class="footer-social-pill">
+								{s.name}
+							</a>
+						))}
+					</div>
+				)}
+			</div>
+
+			<div>
+				<h4>Quick Links</h4>
+				<ul>
+					<li><a href="/">Home</a></li>
+					<li><a href="/about">About Us</a></li>
+					<li><a href="/departments">Departments</a></li>
+					<li><a href="/doctors">Doctors</a></li>
+					<li><a href="/gallery">Gallery</a></li>
+					<li><a href="/posts">Blog</a></li>
+					<li><a href="/contact">Contact Us</a></li>
+				</ul>
+			</div>
+
+			<div>
+				<h4>Our Care</h4>
+				<ul>
+					<li><a href="/departments#dept-dermatology">Dermatology &amp; Aesthetics</a></li>
+					<li><a href="/departments#dept-dental">Dental Care</a></li>
+					<li><a href="/departments#dept-pediatrics">Pediatrics &amp; Child Care</a></li>
+					<li><a href="/departments#dept-gynecology">Gynecology &amp; Women's Health</a></li>
+					<li><a href="/departments#dept-cardiology">Cardiology</a></li>
+					<li><a href="/departments#dept-orthopedics">Orthopedics &amp; Joint Care</a></li>
+					<li><a href="/departments#dept-general-medicine">General Medicine</a></li>
+				</ul>
+			</div>
+
+			<div>
+				<h4>Contact &amp; Visit</h4>
+				<ul class="footer-contact-list">
+					<li>
+						<span>{CLINIC_INFO.address}</span>
+					</li>
+					<li>
+						<a href={CLINIC_INFO.phoneHref}>{CLINIC_INFO.phoneDisplay}</a>
+					</li>
+					<li>
+						<a href={`mailto:${CLINIC_INFO.email}`}>{CLINIC_INFO.email}</a>
+					</li>
+					<li style="font-size:0.84rem;color:#cbd5e1;">
+						{CLINIC_INFO.hoursWeekday}<br />
+						{CLINIC_INFO.hoursSunday}
+					</li>
+					<li style="margin-top:0.4rem;">
+						<a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">
+							WhatsApp Appointment
+						</a>
+					</li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="footer-bottom">
+			<span>&copy; {new Date().getFullYear()} {siteTitle}. All rights reserved.</span>
+			<div style="display:flex;gap:1.25rem;flex-wrap:wrap;">
+				<a href="/privacy-policy">Privacy Policy</a>
+				<a href="/terms-of-use">Terms of Use</a>
+			</div>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.footer-social-pill {
+		padding: 0.3rem 0.65rem;
+		border-radius: var(--radius-full);
+		border: 1px solid rgba(255, 255, 255, 0.25);
+		font-size: 0.8rem;
+		color: #eaf2ed;
+		text-decoration: none;
+	}
+	.footer-social-pill:hover {
+		border-color: var(--gold-accent);
+		color: #ffffff;
+	}
+	.footer-contact-list {
+		gap: 0.55rem !important;
+	}
+</style>

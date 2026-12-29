@@ -1,0 +1,29 @@
+---
+import Base from "../layouts/Base.astro";
+import { CLINIC_INFO } from "../utils/site-identity";
+---
+
+<Base
+	title="Terms of Use"
+	description={`Terms of Use for ${CLINIC_INFO.name}.`}
+>
+	<section class="page-hero">
+		<div class="container">
+			<span class="eyebrow">Legal</span>
+			<h1>Terms of Use</h1>
+			<p>General terms governing the use of the {CLINIC_INFO.name} website.</p>
+		</div>
+	</section>
+	<section class="section">
+		<div class="container prose">
+			<h2>Medical Information Disclaimer</h2>
+			<p>
+				Content published on {CLINIC_INFO.name}, including department descriptions, condition guides, and Health Blog articles, is intended for general patient education and does not replace an in-person medical consultation or emergency care.
+			</p>
+			<h2>Appointment Enquiries</h2>
+			<p>
+				Submitting an online enquiry or WhatsApp message requests a consultation slot; appointments are confirmed only after our reception desk verifies specialist availability with you.
+			</p>
+		</div>
+	</section>
+</Base>

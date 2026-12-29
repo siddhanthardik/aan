@@ -1,0 +1,91 @@
+---
+import { getEmDashCollection, getSiteSettings, getTermsForEntries } from "emdash";
+import { Image } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import { resolveStarterSiteIdentity } from "../../utils/site-identity";
+
+const cursor = Astro.url.searchParams.get("cursor") || undefined;
+const [{ entries: posts, cacheHint, nextCursor }, settings] = await Promise.all([
+	getEmDashCollection("posts", {
+		orderBy: { published_at: "desc" },
+		limit: 20,
+		cursor,
+	}),
+	getSiteSettings(),
+]);
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const { siteTitle } = resolveStarterSiteIdentity(settings);
+const tagsByEntry = await getTermsForEntries(
+	"posts",
+	posts.map((p) => p.data.id),
+	"tag",
+);
+const postsWithTags = posts.map((post) => ({
+	post,
+	tags: tagsByEntry.get(post.data.id) ?? [],
+}));
+---
+
+<Base
+	title={`Health Blog — ${siteTitle}`}
+	description="Health tips, preventive care guides, and clinic updates from AAN Polyclinic."
+>
+	<section class="page-hero">
+		<div class="container">
+			<span class="eyebrow">Patient Education</span>
+			<h1>Health Blog &amp; Clinic Updates</h1>
+			<p>
+				Evidence-based articles on preventive care, family wellness, and diagnostic awareness.
+			</p>
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="container">
+			{
+				postsWithTags.length === 0 ? (
+					<p>No articles published yet.</p>
+				) : (
+					<div class="grid grid-3">
+						{postsWithTags.map(({ post, tags }) => (
+							<article class="card">
+								{post.data.featured_image && (
+									<div {...post.edit.featured_image} style="border-radius:var(--radius-sm);overflow:hidden;max-height:180px;">
+										<Image image={post.data.featured_image} />
+									</div>
+								)}
+								<h2 {...post.edit.title} style="font-size:1.22rem;margin-bottom:0.2rem;">
+									<a href={`/posts/${post.id}`} style="text-decoration:none;">{post.data.title}</a>
+								</h2>
+								{post.data.excerpt && (
+									<p {...post.edit.excerpt} style="font-size:0.93rem;flex:1;">{post.data.excerpt}</p>
+								)}
+								{tags.length > 0 && (
+									<div style="display:flex;flex-wrap:wrap;gap:0.4rem;">
+										{tags.map((t) => (
+											<a href={`/tag/${t.slug}`} class="badge" style="text-decoration:none;">{t.label}</a>
+										))}
+									</div>
+								)}
+								<a href={`/posts/${post.id}`} style="font-weight:600;font-size:0.9rem;margin-top:0.25rem;">
+									Read article &rarr;
+								</a>
+							</article>
+						))}
+					</div>
+				)
+			}
+			{(cursor || nextCursor) && (
+				<nav aria-label="Pagination" style="display:flex;gap:0.75rem;margin-top:2rem;">
+					{cursor && <a href="/posts" class="btn btn-outline btn-sm">First page</a>}
+					{nextCursor && (
+						<a href={`/posts?cursor=${encodeURIComponent(nextCursor)}`} class="btn btn-navy btn-sm">
+							Next page
+						</a>
+					)}
+				</nav>
+			)}
+		</div>
+	</section>
+</Base>

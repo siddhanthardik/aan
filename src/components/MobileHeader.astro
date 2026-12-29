@@ -1,0 +1,129 @@
+---
+import type { MediaReference } from "../utils/site-identity";
+import { CLINIC_INFO, buildWhatsAppUrl } from "../utils/site-identity";
+
+interface MenuItem {
+	label: string;
+	url: string;
+	target?: string;
+}
+
+interface Props {
+	siteTitle: string;
+	siteTagline: string;
+	siteLogo: MediaReference | null;
+	menuItems: MenuItem[];
+	currentPath: string;
+}
+
+const { siteTitle, siteTagline, siteLogo, menuItems, currentPath } = Astro.props;
+const whatsappUrl = buildWhatsAppUrl();
+---
+
+<header class="site-header mobile-only-header">
+	<div class="container mobile-header-inner">
+		<a href="/" class="brand-link" aria-label={`${siteTitle} — Home`}>
+			{
+				siteLogo ? (
+					<img
+						src={siteLogo.url}
+						alt={siteLogo.alt || siteTitle}
+						style="height:36px;width:auto;display:block;"
+					/>
+				) : (
+					<svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+						<path d="M20 4C14 10 10 16 10 23a10 10 0 0 0 20 0c0-7-4-13-10-19Z" fill="#073D32" />
+						<path d="M20 11c-3.5 4.5-5.5 8.5-5.5 12.5A5.5 5.5 0 0 0 25.5 23.5C25.5 19.5 23.5 15.5 20 11Z" fill="#B18A4A" opacity="0.88" />
+					</svg>
+				)
+			}
+			<span class="brand-text">
+				<span class="brand-name" style="font-size:1.02rem;">{siteTitle}</span>
+				<span class="brand-tagline" style="font-size:0.7rem;">{siteTagline}</span>
+			</span>
+		</a>
+
+		<div class="mobile-header-controls">
+			<a href="/contact#appointment-form" class="btn btn-navy btn-xs">
+				Book
+			</a>
+			<button
+				type="button"
+				id="mobile-menu-toggle"
+				class="mobile-menu-btn"
+				aria-expanded="false"
+				aria-controls="mobile-nav-drawer"
+				aria-label="Open navigation menu"
+			>
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+					<path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+				</svg>
+			</button>
+		</div>
+	</div>
+
+	<div id="mobile-nav-drawer" class="mobile-drawer" hidden>
+		<div class="container">
+			<nav class="mobile-drawer-links" aria-label="Mobile Navigation">
+				{
+					menuItems.map((item) => {
+						const itemPath = item.url.replace(/\/+$/, "") || "/";
+						const isCurrent = currentPath === itemPath;
+						return (
+							<a
+								href={item.url}
+								target={item.target}
+								rel={item.target === "_blank" ? "noopener noreferrer" : undefined}
+								aria-current={isCurrent ? "page" : undefined}
+							>
+								{item.label}
+							</a>
+						);
+					})
+				}
+			</nav>
+			<div class="mobile-drawer-meta">
+				<div style="font-size:0.84rem;color:var(--text-secondary);">
+					<strong>Hours:</strong> {CLINIC_INFO.hoursWeekday}
+				</div>
+				<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;">
+					<a href="/contact#appointment-form" class="btn btn-navy btn-sm">Book Consultation</a>
+					<a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+						WhatsApp
+					</a>
+				</div>
+				<a href={CLINIC_INFO.phoneHref} class="btn btn-primary btn-sm">
+					Call {CLINIC_INFO.phoneDisplay}
+				</a>
+			</div>
+		</div>
+	</div>
+</header>
+
+<script>
+	const toggle = document.getElementById("mobile-menu-toggle");
+	const drawer = document.getElementById("mobile-nav-drawer");
+	if (toggle && drawer) {
+		const closeMenu = () => {
+			drawer.setAttribute("hidden", "");
+			toggle.setAttribute("aria-expanded", "false");
+			toggle.setAttribute("aria-label", "Open navigation menu");
+		};
+		toggle.addEventListener("click", () => {
+			const isHidden = drawer.hasAttribute("hidden");
+			if (isHidden) {
+				drawer.removeAttribute("hidden");
+				toggle.setAttribute("aria-expanded", "true");
+				toggle.setAttribute("aria-label", "Close navigation menu");
+			} else {
+				closeMenu();
+			}
+		});
+		document.addEventListener("keydown", (e) => {
+			if (e.key === "Escape" && !drawer.hasAttribute("hidden")) {
+				closeMenu();
+				toggle.focus();
+			}
+		});
+	}
+</script>

@@ -1,0 +1,95 @@
+---
+import { getEmDashCollection, getSiteSettings } from "emdash";
+import Base from "../layouts/Base.astro";
+import AppointmentForm from "../components/AppointmentForm.astro";
+import {
+	CLINIC_INFO,
+	buildWhatsAppUrl,
+	resolveStarterSiteIdentity,
+} from "../utils/site-identity";
+
+const preselectedDepartment = (Astro.url.searchParams.get("department") || "").trim();
+const preselectedDoctor = (Astro.url.searchParams.get("doctor") || "").trim();
+
+const [deptsRes, doctorsRes, settings] = await Promise.all([
+	getEmDashCollection("departments", { limit: 30 }),
+	getEmDashCollection("doctors", { limit: 30 }),
+	getSiteSettings(),
+]);
+
+if (Astro.cache?.enabled) {
+	Astro.cache.set(deptsRes.cacheHint);
+	Astro.cache.set(doctorsRes.cacheHint);
+}
+
+const { siteTitle } = resolveStarterSiteIdentity(settings);
+const departments = [...deptsRes.entries]
+	.sort((a, b) => (a.data.display_order ?? 99) - (b.data.display_order ?? 99))
+	.map((d) => d.data.title);
+const doctors = [...doctorsRes.entries]
+	.sort((a, b) => (a.data.display_order ?? 99) - (b.data.display_order ?? 99))
+	.map((d) => d.data.title);
+const whatsappUrl = buildWhatsAppUrl();
+---
+
+<Base
+	title={`Contact Us & Appointments — ${siteTitle}`}
+	description="Book an appointment at AAN Polyclinic, send a WhatsApp enquiry, or view clinic timings and location."
+>
+	<section class="page-hero">
+		<div class="container">
+			<span class="eyebrow">Contact &amp; Appointments</span>
+			<h1>Visit or Book an Appointment</h1>
+			<p>
+				Reach our reception desk by phone, WhatsApp, or the online appointment enquiry form below.
+			</p>
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="container grid grid-2" style="gap:2.5rem;align-items:start;">
+			<div style="display:flex;flex-direction:column;gap:1.5rem;">
+				<div class="card">
+					<span class="badge badge-teal">Clinic Information</span>
+					<h2>{siteTitle}</h2>
+					<p style="margin-bottom:0.5rem;">
+						<strong>Address:</strong><br />
+						{CLINIC_INFO.address}
+					</p>
+					<p style="margin-bottom:0.5rem;">
+						<strong>Phone Helpline:</strong><br />
+						<a href={CLINIC_INFO.phoneHref}>{CLINIC_INFO.phoneDisplay}</a>
+					</p>
+					<p style="margin-bottom:0.5rem;">
+						<strong>Email:</strong><br />
+						<a href={`mailto:${CLINIC_INFO.email}`}>{CLINIC_INFO.email}</a>
+					</p>
+					<p style="margin-bottom:0;">
+						<strong>OPD Hours:</strong><br />
+						{CLINIC_INFO.hoursWeekday}<br />
+						{CLINIC_INFO.hoursSunday}
+					</p>
+				</div>
+
+				<div class="card" style="background:var(--bg-teal-tint);border-color:#99f6e4;">
+					<h3>Instant WhatsApp Appointment</h3>
+					<p style="font-size:0.94rem;">
+						Prefer WhatsApp? Message our appointment desk directly for quick slot confirmation or lab test enquiries.
+					</p>
+					<a href={whatsappUrl} target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width:fit-content;">
+						Chat on WhatsApp
+					</a>
+				</div>
+			</div>
+
+			<div id="appointment-form">
+				<AppointmentForm
+					departments={departments}
+					doctors={doctors}
+					preselectedDepartment={preselectedDepartment}
+					preselectedDoctor={preselectedDoctor}
+				/>
+			</div>
+		</div>
+	</section>
+</Base>

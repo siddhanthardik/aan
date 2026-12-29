@@ -1,0 +1,176 @@
+---
+import { buildWhatsAppUrl, CLINIC_INFO } from "../utils/site-identity";
+
+interface Props {
+	departments?: string[];
+	doctors?: string[];
+	preselectedDepartment?: string;
+	preselectedDoctor?: string;
+}
+
+const {
+	departments = [],
+	doctors = [],
+	preselectedDepartment = "",
+	preselectedDoctor = "",
+} = Astro.props;
+
+const defaultWaUrl = buildWhatsAppUrl();
+---
+
+<div class="card" id="appointment-form-card" style="padding:1.75rem;">
+	<div style="margin-bottom:0.5rem;">
+		<span class="badge badge-teal">Quick Appointment Request</span>
+		<h3 style="margin-top:0.5rem;margin-bottom:0.25rem;font-size:1.35rem;">Book an Appointment</h3>
+		<p style="font-size:0.93rem;margin-bottom:0;">
+			Submit your details below or send an instant WhatsApp enquiry. Our reception desk will confirm your slot.
+		</p>
+	</div>
+
+	<form id="aan-enquiry-form" style="display:flex;flex-direction:column;gap:1rem;" novalidate>
+		<div class="grid grid-2" style="gap:1rem;">
+			<div class="field-group">
+				<label for="enq-name">Patient Full Name *</label>
+				<input id="enq-name" name="name" type="text" class="input" required placeholder="e.g. Ayesha Khan" autocomplete="name" />
+			</div>
+			<div class="field-group">
+				<label for="enq-phone">Phone / WhatsApp Number *</label>
+				<input id="enq-phone" name="phone" type="tel" class="input" required placeholder="e.g. +91 98765 43210" autocomplete="tel" />
+			</div>
+		</div>
+
+		<div class="grid grid-2" style="gap:1rem;">
+			<div class="field-group">
+				<label for="enq-email">Email Address (Optional)</label>
+				<input id="enq-email" name="email" type="email" class="input" placeholder="you@example.com" autocomplete="email" />
+			</div>
+			<div class="field-group">
+				<label for="enq-date">Preferred Date</label>
+				<input id="enq-date" name="preferredDate" type="date" class="input" />
+			</div>
+		</div>
+
+		<div class="grid grid-2" style="gap:1rem;">
+			<div class="field-group">
+				<label for="enq-dept">Department</label>
+				<select id="enq-dept" name="department" class="select">
+					<option value="">Select a department (optional)</option>
+					{departments.map((d) => (
+						<option value={d} selected={d === preselectedDepartment}>{d}</option>
+					))}
+				</select>
+			</div>
+			<div class="field-group">
+				<label for="enq-doctor">Preferred Doctor</label>
+				<select id="enq-doctor" name="doctor" class="select">
+					<option value="">Any available specialist</option>
+					{doctors.map((doc) => (
+						<option value={doc} selected={doc === preselectedDoctor}>{doc}</option>
+					))}
+				</select>
+			</div>
+		</div>
+
+		<div class="field-group">
+			<label for="enq-message">Symptoms or Reason for Visit</label>
+			<textarea id="enq-message" name="message" class="textarea" placeholder="Briefly describe your symptoms, preferred time (morning/evening), or test required..."></textarea>
+		</div>
+
+		<div id="enq-feedback" role="status" aria-live="polite" hidden></div>
+
+		<div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+			<button type="submit" id="enq-submit-btn" class="btn btn-primary">
+				Request Appointment
+			</button>
+			<a
+				id="enq-wa-btn"
+				href={defaultWaUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="btn btn-outline"
+				data-wa-number={CLINIC_INFO.whatsappNumber}
+			>
+				Enquire via WhatsApp
+			</a>
+		</div>
+	</form>
+</div>
+
+<script>
+	const form = document.getElementById("aan-enquiry-form") as HTMLFormElement | null;
+	const feedback = document.getElementById("enq-feedback");
+	const submitBtn = document.getElementById("enq-submit-btn") as HTMLButtonElement | null;
+	const waBtn = document.getElementById("enq-wa-btn") as HTMLAnchorElement | null;
+
+	function updateWhatsAppHref() {
+		if (!form || !waBtn) return;
+		const data = new FormData(form);
+		const parts = ["Hello AAN Polyclinic, I would like to book an appointment."];
+		const name = String(data.get("name") || "").trim();
+		const dept = String(data.get("department") || "").trim();
+		const doc = String(data.get("doctor") || "").trim();
+		const date = String(data.get("preferredDate") || "").trim();
+		const msg = String(data.get("message") || "").trim();
+		if (name) parts.push(`Patient: ${name}`);
+		if (dept) parts.push(`Department: ${dept}`);
+		if (doc) parts.push(`Doctor: ${doc}`);
+		if (date) parts.push(`Preferred Date: ${date}`);
+		if (msg) parts.push(`Notes: ${msg}`);
+		const num = waBtn.dataset.waNumber || "919876543210";
+		waBtn.href = `https://wa.me/${num}?text=${encodeURIComponent(parts.join("\n"))}`;
+	}
+
+	if (form) {
+		form.addEventListener("input", updateWhatsAppHref);
+		form.addEventListener("change", updateWhatsAppHref);
+		updateWhatsAppHref();
+
+		form.addEventListener("submit", async (e) => {
+			e.preventDefault();
+			if (!feedback || !submitBtn) return;
+
+			const data = new FormData(form);
+			const payload = {
+				name: String(data.get("name") || "").trim(),
+				phone: String(data.get("phone") || "").trim(),
+				email: String(data.get("email") || "").trim(),
+				department: String(data.get("department") || "").trim(),
+				doctor: String(data.get("doctor") || "").trim(),
+				preferredDate: String(data.get("preferredDate") || "").trim(),
+				message: String(data.get("message") || "").trim(),
+				source: "Website Form",
+			};
+
+			submitBtn.disabled = true;
+			submitBtn.textContent = "Submitting...";
+			feedback.setAttribute("hidden", "");
+
+			try {
+				const res = await fetch("/api/enquiries", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(payload),
+				});
+				const json = await res.json().catch(() => ({}));
+				if (!res.ok) {
+					feedback.className = "alert alert-error";
+					feedback.textContent = json?.error?.message || "Please check your details and try again.";
+					feedback.removeAttribute("hidden");
+				} else {
+					feedback.className = "alert alert-success";
+					feedback.textContent = json?.data?.message || "Appointment enquiry submitted. Our desk will contact you shortly.";
+					feedback.removeAttribute("hidden");
+					form.reset();
+					updateWhatsAppHref();
+				}
+			} catch {
+				feedback.className = "alert alert-error";
+				feedback.textContent = "Network error. Please call us or use WhatsApp Appointment.";
+				feedback.removeAttribute("hidden");
+			} finally {
+				submitBtn.disabled = false;
+				submitBtn.textContent = "Request Appointment";
+			}
+		});
+	}
+</script>

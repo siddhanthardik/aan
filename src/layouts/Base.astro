@@ -1,0 +1,137 @@
+---
+import { getMenuWithCacheHint, getSiteSettingsWithCacheHint } from "emdash";
+import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui";
+import { createPublicPageContext } from "emdash/page";
+import DesktopHeader from "../components/DesktopHeader.astro";
+import MobileHeader from "../components/MobileHeader.astro";
+import Footer from "../components/Footer.astro";
+import {
+	CLINIC_INFO,
+	resolveStarterSiteIdentity,
+} from "../utils/site-identity";
+import "../styles/theme.css";
+
+interface Props {
+	title: string;
+	pageTitle?: string | null;
+	description?: string | null;
+	image?: string | null;
+	canonical?: string | null;
+	structuredData?: Record<string, unknown> | Record<string, unknown>[];
+	/** Pass content reference for plugin page contributions on content pages */
+	content?: { collection: string; id: string; slug?: string | null };
+}
+
+const { title, pageTitle, description, image, canonical, structuredData, content } =
+	Astro.props;
+const [settingsResult, menuResult] = await Promise.all([
+	getSiteSettingsWithCacheHint(),
+	getMenuWithCacheHint("primary"),
+]);
+if (Astro.cache?.enabled) {
+	Astro.cache.set(settingsResult.cacheHint);
+	Astro.cache.set(menuResult.cacheHint);
+}
+
+const { siteTitle, siteTagline, siteLogo } = resolveStarterSiteIdentity(
+	settingsResult.data,
+);
+const titleIncludesSiteName =
+	title === siteTitle ||
+	title.endsWith(` | ${siteTitle}`) ||
+	title.endsWith(` — ${siteTitle}`);
+const fullTitle = titleIncludesSiteName ? title : `${title} — ${siteTitle}`;
+const pageDescription =
+	description ?? `${siteTitle} — ${siteTagline}. Multispecialty outpatient care, specialist doctors, and diagnostics.`;
+const menuItems = menuResult.data?.items ?? [];
+const canonicalUrl =
+	canonical || new URL(Astro.url.pathname.replace(/\/+$/, "") || "/", Astro.url.origin).href;
+const currentPath = Astro.url.pathname.replace(/\/+$/, "") || "/";
+
+const defaultClinicSchema = {
+	"@context": "https://schema.org",
+	"@type": "MedicalClinic",
+	name: siteTitle,
+	description: pageDescription,
+	url: Astro.url.origin,
+	telephone: CLINIC_INFO.phoneDisplay,
+	email: CLINIC_INFO.email,
+	address: {
+		"@type": "PostalAddress",
+		streetAddress: CLINIC_INFO.address,
+	},
+	openingHours: "Mo-Sa 08:00-21:00, Su 09:30-13:30",
+};
+
+const jsonLdList = structuredData
+	? Array.isArray(structuredData)
+		? [defaultClinicSchema, ...structuredData]
+		: [defaultClinicSchema, structuredData]
+	: [defaultClinicSchema];
+
+const pageCtx = createPublicPageContext({
+	Astro,
+	kind: content ? "content" : "custom",
+	pageType: "website",
+	title: fullTitle,
+	pageTitle: pageTitle ?? title,
+	description: pageDescription,
+	canonical: canonicalUrl,
+	image,
+	content,
+	siteName: siteTitle,
+});
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>{fullTitle}</title>
+		<meta name="description" content={pageDescription} />
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+		<link rel="canonical" href={canonicalUrl} />
+		<meta property="og:site_name" content={siteTitle} />
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={pageDescription} />
+		<meta property="og:url" content={canonicalUrl} />
+		<meta property="og:type" content="website" />
+		{image && <meta property="og:image" content={image} />}
+		<meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+		{jsonLdList.map((item) => (
+			<script type="application/ld+json" set:html={JSON.stringify(item)} />
+		))}
+		<EmDashHead page={pageCtx} />
+	</head>
+	<body>
+		<EmDashBodyStart page={pageCtx} />
+		<a href="#main-content" class="skip-link">Skip to main content</a>
+
+		<DesktopHeader
+			siteTitle={siteTitle}
+			siteTagline={siteTagline}
+			siteLogo={siteLogo}
+			menuItems={menuItems}
+			currentPath={currentPath}
+		/>
+
+		<MobileHeader
+			siteTitle={siteTitle}
+			siteTagline={siteTagline}
+			siteLogo={siteLogo}
+			menuItems={menuItems}
+			currentPath={currentPath}
+		/>
+
+		<main id="main-content">
+			<slot />
+		</main>
+
+		<Footer siteTitle={siteTitle} siteTagline={siteTagline} />
+
+		<EmDashBodyEnd page={pageCtx} />
+	</body>
+</html>
