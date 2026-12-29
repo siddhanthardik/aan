@@ -1,0 +1,122 @@
+name: Deploy AAN Polyclinic to Hostinger
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hostinger-main
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & Deploy to Hostinger
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 (CI verification)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies & run typecheck
+        run: |
+          npm ci
+          npm run typecheck
+
+      - name: Configure SSH & verify Hostinger host key
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOSTINGER_KNOWN_HOSTS" ]; then
+            echo "::error::Missing HOSTINGER_KNOWN_HOSTS secret. Add the verified output of 'ssh-keyscan -p <PORT> <HOST>' to repository secrets."
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > ~/.ssh/id_hostinger
+          chmod 600 ~/.ssh/id_hostinger
+          printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Sync application source to Hostinger (preserving DB, .env, and uploads)
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          APP_DIR: /home/u615518337/domains/dear-gold-goldfinch-67.hostingersite.com/hbuilds/current/nodejs
+        run: |
+          rsync -avz --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='*.db' \
+            --exclude='*.db-wal' \
+            --exclude='*.db-shm' \
+            --exclude='*.sqlite' \
+            --exclude='*.sqlite3' \
+            --exclude='uploads/' \
+            --exclude='node_modules/' \
+            --exclude='dist/' \
+            --exclude='.astro/' \
+            --exclude='.emdash/' \
+            --exclude='*.zip' \
+            --exclude='tmp/' \
+            --filter='P .env*' \
+            --filter='P *.db*' \
+            --filter='P *.sqlite*' \
+            --filter='P uploads/' \
+            --filter='P node_modules/' \
+            --filter='P dist/' \
+            --filter='P .astro/' \
+            --filter='P .emdash/' \
+            --filter='P tmp/' \
+            --filter='P backups/' \
+            -e "ssh -i ~/.ssh/id_hostinger -p ${HOSTINGER_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=~/.ssh/known_hosts" \
+            ./ "${HOSTINGER_USER}@${HOSTINGER_HOST}:${APP_DIR}/"
+
+      - name: Install dependencies, build with Node.js 24, and trigger Passenger restart
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          APP_DIR: /home/u615518337/domains/dear-gold-goldfinch-67.hostingersite.com/hbuilds/current/nodejs
+        run: |
+          ssh -i ~/.ssh/id_hostinger -p "${HOSTINGER_PORT}" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile=~/.ssh/known_hosts \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" bash -s <<'EOF'
+          set -euo pipefail
+          export PATH="/opt/alt/alt-nodejs24/root/bin:$PATH"
+          cd /home/u615518337/domains/dear-gold-goldfinch-67.hostingersite.com/hbuilds/current/nodejs
+
+          echo "Using Node: $(node -v)"
+          echo "Using npm: $(npm -v)"
+
+          npm ci --no-audit --no-fund
+          npm run build
+
+          if [ ! -f "dist/server/entry.mjs" ]; then
+            echo "Build failed: dist/server/entry.mjs not found"
+            exit 1
+          fi
+
+          # Standard Phusion Passenger restart trigger (used by Hostinger Node.js shared hosting).
+          # Note: On Hostinger hPanel Node.js Web Apps, if the process is managed outside Passenger,
+          # restart the app from hPanel -> Node.js -> Restart.
+          mkdir -p tmp
+          touch tmp/restart.txt
+          echo "Deployment build complete and tmp/restart.txt updated."
+          EOF
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_hostinger ~/.ssh/known_hosts
